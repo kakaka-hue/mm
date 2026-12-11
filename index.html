@@ -515,12 +515,7 @@ function render(keep){
   say('中心：'+place(c)+'付近　半径'+n0(S.radius)+'m　'+(S.rect?'配置図内 ':'圏内 ')+c.list.length+'施設'+(S.rect?'（うち円外 '+c.list.filter(o=>o.out).length+'）':'')+'（'+(S.spec?S.spec+'に当てはまる診療所（赤） '+(nn-ny)+'、それ以外の'+(S.focus==='内科'?'内科系':S.focus)+'（黄） '+ny+'、':S.focus+'の診療所 '+nn+'、')+S.focus+'のある病院 '+nl+'、その他 '+(c.list.length-nn-nl)+'）');
 }
 /* ---- 入力 ---- */
-const CANDS=[['【内科】高齢の1人院長が近い（内科5件未満）',[
- ['筑紫野市 大字永岡',33.47047,130.53419],['早良区 内野三丁目',33.50193,130.34017],['福津市 東福間三丁目',33.77563,130.50993],['新宮町 大字湊',33.71065,130.4291],['西区 大字金武',33.53114,130.32131],['大野城市 中二丁目',33.55135,130.48568],['須恵町 大字上須恵',33.59625,130.52071]]],
- ['【内科】内科が少ない（1.5kmで2件以下・2kmで5件以下）',[
- ['篠栗町 大字乙犬',33.61421,130.50724],['宇美町 障子岳南三丁目',33.56033,130.53957],['太宰府市 宰府六丁目',33.5244,130.53957],['宇美町 ゆりが丘三丁目',33.56033,130.53149],['志免町 桜丘五丁目',33.56258,130.48299],['太宰府市 宰府四丁目',33.51991,130.53688],['博多区 大字立花寺',33.56707,130.4776],['東区 下原三丁目',33.67253,130.45874],['西区 大字羽根戸',33.54461,130.30245]]],
- ['【内科】近くの内科の半分以上が高齢の1人院長',[['早良区 四箇一丁目',33.53338,130.32401],['東区 下原五丁目',33.67702,130.45065],['大野城市 つつじケ丘二丁目',33.49744,130.48299],['春日市 大谷六丁目',33.52665,130.45604],['東区 美和台一丁目',33.70168,130.43179],['志免町 志免二丁目',33.58503,130.48568],['南区 若久六丁目',33.54686,130.41562],['西区 下山門団地',33.57605,130.30514],['糸島市 志登',33.57381,130.22431]]],
- ['【内科】参考（競合は多いが需要が大きい）',[['雑餉隈駅付近（博多区 竹丘町三丁目）',33.54461,130.46682]]],
+const CANDS=[['【内科】街中のおすすめ（人口1.5万人以上・推定40人以上）',[['博多区 諸岡二丁目',33.56033,130.45065],['博多区 浦田一丁目',33.5783,130.4749],['早良区 有田五丁目',33.55584,130.33748],['東区 青葉三丁目',33.64337,130.46413],['西区 生の松原三丁目',33.57605,130.29976]]],
  ['【整形外科】1.5km以内に整形外科の診療所なし（推定80人以上）',[['福津市 東福間三丁目',33.77563,130.50993]],'整形外科'],
  ['【整形外科】近くの整形外科が高齢の1人院長だけ（推定80人以上）',[['那珂川市 王塚台一丁目',33.50643,130.43718]],'整形外科'],
  ['【整形外科】3km以内の整形外科の半分以上が65歳以上（抜けると推定80人以上）',[['福津市 福間南五丁目',33.75322,130.48299],['古賀市 花鶴丘一丁目',33.72634,130.46682],['古賀市 今の庄一丁目',33.73082,130.4749]],'整形外科']];
@@ -528,7 +523,7 @@ function buildControls(){
   $('rateset').innerHTML=K.rates.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join('');
   $('focus').innerHTML=K.dept.map(d=>`<option>${esc(d[0])}</option>`).join('');
   $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('rectAll').checked=!!S.rect;$('base').value=S.base;
-  $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科26・整形外科5地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
+  $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科5・整形外科5地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
   $('cand').onchange=()=>{const v=$('cand').value;if(!v)return;if(v==='all'){const r=cv.getBoundingClientRect();let a=1e9,b2=-1e9,c2=1e9,d=-1e9;for(const g of CANDS)for(const q of g[1]){a=Math.min(a,px(q[2]));b2=Math.max(b2,px(q[2]));c2=Math.min(c2,py(q[1]));d=Math.max(d,py(q[1]));}V.s=Math.min(r.width/(b2-a),r.height/(d-c2))*0.85;V.x=r.width/2-(a+b2)/2*V.s;V.y=r.height/2-(c2+d)/2*V.s;draw();$('cand').value='';return;}const [i,j]=v.split('-').map(Number),c=CANDS[i][1][j];S.focus=CANDS[i][2]||'内科';S.spec='';$('focus').value=S.focus;specUi();S.ov={};S.lock=false;SEL=null;S.lat=c[1];S.lng=c[2];S.autoTitle=true;showInfo('');save();render();fit();};
   $('base').onchange=()=>{S.base=$('base').value;BASEFAIL=false;save();render();};
   $('title').oninput=()=>{S.title=$('title').value;S.autoTitle=false;save();if(last)renderPages(last);};
