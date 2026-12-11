@@ -401,9 +401,11 @@ function paint(g,W,H,dp,V,P,sheet){
   if(c&&!sheet&&(S.lock||c.nman)){g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
     for(const o of c.cand){const X=sx(o.t.cx),Y=sy(o.t.cy);if(X<0||Y<0||X>W||Y>H)continue;const lab=Math.round(o.w*100)+'%';g.font=(o.man?'700 14px ':'12px ')+P.font;g.lineWidth=3.5;g.strokeStyle='#fff';g.strokeText(lab,X,Y+(V.s>0.11&&!bm?13:0));g.fillStyle=o.man?'#c00000':'#000';g.fillText(lab,X,Y+(V.s>0.11&&!bm?13:0));}
     if(SEL){const t=TOWNS.find(x=>x.k===SEL);if(t){g.setTransform(dp*V.s,0,0,dp*V.s,dp*V.x,dp*V.y);g.lineWidth=3/V.s;g.strokeStyle='#c00000';g.stroke(t.path);g.setTransform(dp,0,0,dp,0,0);}}}
+  if(!sheet&&HL&&HL.t){g.setTransform(dp*V.s,0,0,dp*V.s,dp*V.x,dp*V.y);g.fillStyle='rgba(255,196,0,.32)';g.fill(HL.t.path);g.lineJoin='round';g.lineWidth=6/V.s;g.strokeStyle='#fff';g.stroke(HL.t.path);g.lineWidth=3/V.s;g.strokeStyle='#0b53c1';g.stroke(HL.t.path);g.setTransform(dp,0,0,dp,0,0);}
   if(!sheet){g.textAlign='center';g.textBaseline='middle';for(const grp of CANDS)if((grp[2]||'内科')===S.focus&&(grp[3]||'')===(S.spec||''))for(const cd of grp[1]){const X=sx(px(cd[2])),Y=sy(py(cd[1]));if(X<-20||Y<-20||X>W+20||Y>H+20)continue;g.font='700 20px Arial';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#5a4300';g.strokeText('★',X,Y);g.fillStyle='#ffd21f';g.fillText('★',X,Y);
       if(V.s>0.012){g.font='700 11px '+P.font;const w=g.measureText(cd[0]).width;g.fillStyle='rgba(255,246,214,.92)';g.fillRect(X-w/2-3,Y+11,w+6,15);g.fillStyle='#5a4300';g.fillText(cd[0],X,Y+19);}}}
   if(c){for(const o of c.list){if(o.lt)mark(g,sx(o.fc.X),sy(o.fc.Y),o.lt,P.hosp,P,sheet);}for(const o of c.list){if(o.no&&o.sub)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),YEL,P,sheet);}for(const o of c.list){if(o.no&&!o.sub)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),P.hit,P,sheet);}
+  if(!sheet&&HL&&HL.f){const X=sx(HL.f.X),Y=sy(HL.f.Y),o=c&&c.list.find(q=>q.fc===HL.f);if(o&&(o.no||o.lt))mark(g,X,Y,String(o.no||o.lt),o.lt?P.hosp:o.sub?YEL:P.hit,P,true);else{g.beginPath();g.arc(X,Y,8,0,7);g.fillStyle='#0b53c1';g.fill();}g.beginPath();g.arc(X,Y,22,0,7);g.lineWidth=7;g.strokeStyle='#fff';g.stroke();g.lineWidth=4;g.strokeStyle='#0b53c1';g.stroke();}
     const X=sx(c.cx),Y=sy(c.cy);if(!sheet){g.strokeStyle=bm?'#000':P.ink;g.lineWidth=2.5;g.beginPath();g.moveTo(X-9,Y);g.lineTo(X+9,Y);g.moveTo(X,Y-9);g.lineTo(X,Y+9);g.stroke();}
     else{g.font='700 11px '+P.font;g.textAlign='left';g.textBaseline='bottom';const rs=[];for(let r=500;r<c.Rm;r+=500)rs.push(r);rs.push(c.Rm);for(const r of rs){const lab=r>=1000?(r/1000)+'km':r+'m',yy=sy(c.cy-r*c.fy)-2,xx=X+4,w=g.measureText(lab).width;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(xx-2,yy-13,w+4,14);g.fillStyle='#000';g.fillText(lab,xx,yy);}}}
   const kk=c?c.kc:K0,target=110/V.s/kk,steps=[100,200,500,1000,2000,5000,10000,20000];const sc=steps.reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a),sw=sc*kk*V.s;
@@ -418,7 +420,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(
 cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);const dx=e.offsetX-o[0],dy=e.offsetY-o[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
   if(ptr.size===1){V.x+=dx;V.y+=dy;moved+=Math.abs(dx)+Math.abs(dy);draw();}
   else if(ptr.size===2){const p=[...ptr.values()];const d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch){zoomAt((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2,d/pinch);}pinch=d;moved=99;}});
-const up=e=>{const had=ptr.has(e.pointerId);const n=ptr.size;ptr.delete(e.pointerId);if(had&&n===1&&moved<6&&e.type==='pointerup'&&ready){if(S.mode==='info'){const ff=facAt(e.offsetX,e.offsetY);if(ff){showInfo(facHtml(ff));return;}const tw=townAt((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);showInfo(tw?townHtml(tw):'');return;}showInfo('');if(S.lock){pickTown((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);return;}S.ov={};S.lng=toLng((e.offsetX-V.x)/V.s);S.lat=toLat((e.offsetY-V.y)/V.s);save();render();}if(ptr.size<2)pinch=0;};
+const up=e=>{const had=ptr.has(e.pointerId);const n=ptr.size;ptr.delete(e.pointerId);if(had&&n===1&&moved<6&&e.type==='pointerup'&&ready){if(S.mode==='info'){const ff=facAt(e.offsetX,e.offsetY);if(ff){showInfo(facHtml(ff));HL={f:ff};draw();return;}const tw=townAt((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);showInfo(tw?townHtml(tw):'');HL=tw?{t:tw}:null;draw();return;}showInfo('');if(S.lock){pickTown((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);return;}S.ov={};S.lng=toLng((e.offsetX-V.x)/V.s);S.lat=toLat((e.offsetY-V.y)/V.s);save();render();}if(ptr.size<2)pinch=0;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function zoomAt(x,y,k){const s=Math.max(0.004,Math.min(1.2,V.s*k));k=s/V.s;V.x=x-(x-V.x)*k;V.y=y-(y-V.y)*k;V.s=s;draw();}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.2:1/1.2);},{passive:false});
@@ -489,7 +491,8 @@ function renderPages(c){
 let SEL=null;
 function townAt(wx,wy){ctx.save();ctx.setTransform(1,0,0,1,0,0);let hit=null;for(const t of TOWNS){if(wx<t.box[0]||wx>t.box[2]||wy<t.box[1]||wy>t.box[3])continue;if(ctx.isPointInPath(t.path,wx,wy)){hit=t;break;}}ctx.restore();return hit;}
 function facAt(x,y){let best=null,bd=13;const fk=deptKeys(S.focus);for(const f of FAC){const d=Math.hypot(f.X*V.s+V.x-x,f.Y*V.s+V.y-y);const big=f.h||(!f.nc&&hasDept(f,fk));if(d<(big?bd:Math.min(bd,8))){bd=d;best=f;}}return best;}
-function showInfo(h){const b=$('info');if(!h){b.hidden=true;return;}b.innerHTML='<button class="x" type="button" aria-label="閉じる">×</button>'+h;b.hidden=false;}
+let HL=null;
+function showInfo(h){const b=$('info');if(!h){b.hidden=true;if(HL){HL=null;draw();}return;}b.innerHTML='<button class="x" type="button" aria-label="閉じる">×</button>'+h;b.hidden=false;}
 function townHtml(t){if(!t.m)return `<b>${esc(t.w)} ${esc(t.n||'')}</b><br>人口データなし`;const tot=sum(t.m,0,15)+sum(t.f,0,15),g=(a,b)=>sum(t.m,a,b)+sum(t.f,a,b),pc=v=>tot?(v/tot*100).toFixed(1)+'%':'';
   const r=(l,v)=>`<tr><td>${l}</td><td class="n">${n0(v)}人</td><td class="n">${pc(v)}</td></tr>`;
   return `<b>${esc(t.w)} ${esc(t.n||'')}</b><br>人口 ${n0(tot)}人（男 ${n0(sum(t.m,0,15))}／女 ${n0(sum(t.f,0,15))}）　世帯 ${n0(t.hh)}<table>${r('0～14歳',g(0,2))}${r('15～64歳',g(3,12))}${r('65歳以上',g(13,15))}${r('うち75歳以上',g(15,15))}</table><span style="color:var(--sub)">${BASIS[t.b]||''}</span>`;}
@@ -516,8 +519,8 @@ function render(keep){
 }
 /* ---- 入力 ---- */
 const CANDS=[['【内科】街中トップ5',[['博多区 諸岡二丁目',33.56033,130.45065],['博多区 浦田一丁目',33.5783,130.4749],['早良区 有田五丁目',33.55584,130.33748],['東区 青葉三丁目',33.64337,130.46413],['西区 生の松原三丁目',33.57605,130.29976]]],
- ['【内科・消化器】街中トップ5',[['西区 生の松原三丁目',33.57605,130.29976],['西区 小戸一丁目',33.59176,130.32131],['東区 香椎照葉六丁目',33.66805,130.41832],['東区 八田三丁目',33.63889,130.45604],['東区 香椎団地',33.65459,130.43718]],'内科','消化器・胃腸・肝臓'],
- ['【内科・糖尿病】街中トップ5',[['博多区 三筑二丁目',33.54911,130.45604],['東区 松田三丁目',33.61645,130.44257],['西区 姪の浜四丁目',33.58727,130.32401],['城南区 友丘五丁目',33.55809,130.36982],['西区 上山門一丁目',33.57156,130.30784]],'内科','糖尿病・内分泌・代謝'],
+ ['【内科・消化器】街中トップ5',[['西区 生の松原三丁目',33.57605,130.29976],['東区 香椎照葉六丁目',33.66805,130.41832],['西区 愛宕浜四丁目',33.59401,130.3294],['博多区 浦田一丁目',33.5783,130.4749],['西区 野方七丁目',33.55809,130.30245]],'内科','消化器・胃腸・肝臓'],
+ ['【内科・糖尿病】街中トップ5',[['西区 生の松原四丁目',33.57156,130.29976],['博多区 諸岡四丁目',33.55809,130.45065],['西区 野方五丁目',33.5536,130.30514],['東区 香椎照葉六丁目',33.66805,130.41832],['東区 青葉三丁目',33.64337,130.46413]],'内科','糖尿病・内分泌・代謝'],
  ['【整形外科】1.5km以内に整形外科の診療所なし（推定80人以上）',[['福津市 東福間三丁目',33.77563,130.50993]],'整形外科'],
  ['【整形外科】近くの整形外科が高齢の1人院長だけ（推定80人以上）',[['那珂川市 王塚台一丁目',33.50643,130.43718]],'整形外科'],
  ['【整形外科】3km以内の整形外科の半分以上が65歳以上（抜けると推定80人以上）',[['福津市 福間南五丁目',33.75322,130.48299],['古賀市 花鶴丘一丁目',33.72634,130.46682],['古賀市 今の庄一丁目',33.73082,130.4749]],'整形外科']];
