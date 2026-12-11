@@ -372,7 +372,7 @@ function specHit(f){if(!S.spec)return true;if(S.focus==='内科'){const g=SPG.fi
 function specOptions(){if(S.focus==='内科')return SPG.map(g=>g[0]);const fk=deptKeys(S.focus),c={};for(const f of FAC){if(f.nc||!hasDept(f,fk))continue;for(const x of new Set(spList(f)))c[x]=(c[x]||0)+1;}return Object.keys(c).filter(k=>c[k]>=3).sort((a,b)=>c[b]-c[a]).slice(0,12);}
 function specUi(){const o=specOptions();if(S.spec&&!o.includes(S.spec))S.spec='';$('spec').innerHTML='<option value="">絞らない（その科を掲げる所はすべて赤）</option>'+o.map(x=>`<option${x===S.spec?' selected':''}>${esc(x)}</option>`).join('');}
 const YEL='#ffd400';
-function mark(g,X,Y,lab,col,P,big){const r=big?11:9;g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.font='700 '+(big?13:11)+'px Arial,'+P.font;g.fillStyle=col===YEL?'#000':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,X,Y+.5);}
+function mark(g,X,Y,lab,col,P,big){const r=big?16:9;g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#fff';g.lineWidth=big?2:1.5;g.stroke();g.font='700 '+(big?(String(lab).length>1?16:19):11)+'px Arial,'+P.font;g.fillStyle=col===YEL?'#000':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,X,Y+.5);}
 function paint(g,W,H,dp,V,P,sheet){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.bg;g.fillRect(0,0,W*dp,H*dp);
   g.setTransform(dp,0,0,dp,0,0);const bm=baseOn()?drawTiles(g,W,H,dp,V):false;
@@ -483,7 +483,7 @@ function renderPages(c){
     for(const p of g.pages){const h2=document.createElement('div');h2.className='ph '+p.o;const d=document.createElement('div');d.className='page '+p.o;d.dataset.g=g.id;d.innerHTML=p.html;h2.appendChild(d);w.appendChild(h2);}root.appendChild(w);}
   setK();
   const mc=root.querySelector('canvas[data-map]');
-  if(mc){const W=1063,H=694,dp=2;mc.width=W*dp;mc.height=H*dp;SHEET={mc,W,H,dp};paintSheet();}else SHEET=null;
+  if(mc){const W=1063,H=694,dp=3;mc.width=W*dp;mc.height=H*dp;SHEET={mc,W,H,dp};paintSheet();}else SHEET=null;
   if(!canPdf())root.querySelectorAll('[data-pdf]').forEach(b=>b.hidden=true);
 }
 let SEL=null;
