@@ -248,7 +248,7 @@ body.nok .ph{width:auto;height:auto;overflow:visible}body.nok .ph>.page{transfor
 <li><b>境目の補正</b>　半径1km・1.5km・2kmの3通りで計算し（広い円は面積の比で1km分に直します）、一番低い数字をその地点の点数にしています。円のすぐ外に競合が並ぶ地点が上位に来ないようにするためです。</li>
 <li>近い地点どうしは1つにまとめ、2km以上離れた上位5地点を載せています。病院は競合に数えていません。</li>
 <li>外来患者数は医療情報ネットの届出値で、診療所全体の人数です（科ごとの内訳ではありません）。重みの数字（40人・90人・0.4〜2件分・黄は半分）は、このページを作る際に置いた仮の値です。</li>
-<li>地図の右に出る「推定患者数」は、この重みを使わず「需要 ÷（赤の件数＋1）」で計算しています。順位の点数とは別の数字です。</li>
+<li>地図の右に出る「推定患者数」は、外来患者数の重みは使わず、件数で計算しています。専門で絞らないときは「需要 ÷（競合の件数＋1）」、専門で絞ったときは「需要 ÷（赤の件数＋黄の件数×0.5＋1）」です。順位の点数とは別の数字です。</li>
 </ul>
 <h3>注意</h3>
 <ul>
@@ -349,7 +349,7 @@ function calc(){
   for(const o of list)if(o.hit&&!o.fc.nc&&!o.fc.h&&!o.sub)o.no=++n;const nred=n;
   for(const o of list)if(o.hit&&!o.fc.nc&&!o.fc.h&&o.sub)o.no=++n;
   list.sort((a,b)=>(a.lt?0:a.no?1:2)-(b.lt?0:b.no?1:2)||(a.no||0)-(b.no||0)||a.d-b.d);
-  if(S.spec){const d=dept.find(x=>x.name===S.focus);if(d){d.comp=list.filter(o=>o.no&&!o.sub&&!o.out).length+(S.hosp?list.filter(o=>o.lt&&!o.sub&&!o.out).length:0);d.sub=list.filter(o=>o.no&&o.sub&&!o.out).length;d.est=d.need/(d.comp+1);}}
+  if(S.spec){const d=dept.find(x=>x.name===S.focus);if(d){d.comp=list.filter(o=>o.no&&!o.sub&&!o.out).length+(S.hosp?list.filter(o=>o.lt&&!o.sub&&!o.out).length:0);d.sub=list.filter(o=>o.no&&o.sub&&!o.out).length;d.est=d.need/(d.comp+0.5*d.sub+1);}}
   return{cx,cy,R,Ry,fx,fy,kc,Rm:S.radius,cand,nman:cand.filter(o=>o.man).length,towns,m,f,hh,cls,tm,tf,tot,dept,list,Rt,popM:sum(m,0,15),popF:sum(f,0,15),fd:dept.find(d=>d.name===S.focus)||dept[0]};
 }
 
@@ -480,9 +480,9 @@ function pagesFor(c){
   for(const r of c.cls)e+=`<tr><td class="gr c" style="border-left:0">${r.lab}</td><td>${n0(r.pm)}</td><td>${n0(r.pf)}</td><td>${n1(r.xm)}</td><td>${n1(r.xf)}</td><td>${n1(r.xm+r.xf)}</td></tr>`;
   e+=`<tr class="tt"><td style="border-left:0;background:#fff"></td><td>${n0(c.popM)}</td><td>${n0(c.popF)}</td><td>${n1(c.tm)}</td><td>${n1(c.tf)}</td><td>${n1(c.tot)}</td></tr></table>`;
   e+=`<table class="est" style="width:476px;margin:18px 0 0 8px"><tr class="h"><td class="gr lft" style="width:150px;border-left:0;height:30px;vertical-align:top">■診療科目別分類</td><td class="gr lft wrapc" style="width:76px;vertical-align:top">診療所<br>入院比率</td><td class="gr lft" style="vertical-align:bottom">外来比率</td><td class="gr lft" style="vertical-align:bottom">既存競合数</td><td class="gr lft" style="vertical-align:bottom">推定患者数</td></tr>`;
-  for(const d of c.dept)e+=`<tr><td class="gr lft" style="border-left:0${d.name===S.focus?';font-weight:700':''}">${esc(d.name)}</td><td></td><td>${n1(d.need)}</td><td>${d.comp||''}</td><td${d.name===S.focus?' style="font-weight:700"':''}>${n1(d.est)}</td></tr>`;
+  for(const d of c.dept)e+=`<tr><td class="gr lft" style="border-left:0${d.name===S.focus?';font-weight:700':''}">${esc(d.name)}</td><td></td><td>${n1(d.need)}</td><td>${S.spec&&d.name===S.focus?'赤'+d.comp+'・黄'+(d.sub||0):(d.comp||'')}</td><td${d.name===S.focus?' style="font-weight:700"':''}>${n1(d.est)}</td></tr>`;
   e+=`<tr class="tt"><td class="gr c" style="border-left:0">総数</td><td></td><td>${n1(c.tot)}</td><td></td><td></td></tr></table>`;
-  e+=`<div style="margin:4px 0 0 8px;font-size:10.5px;line-height:1.5">※患者調査（${esc(c.Rt.name)}）、${S.base&&0?'':''}福岡市住民基本台帳（令和8年9月末）等を基に算出。<br>※診療科目別は医療施設調査（令和5年）の外来患者延数の構成比。推定患者数＝外来比率÷（既存競合数＋1）。既存競合数は圏内の診療所${S.hosp?'・病院':''}数。<br>※近郊の人口は令和2年国勢調査の年齢構成×2025年人口による推計。</div>`;
+  e+=`<div style="margin:4px 0 0 8px;font-size:10.5px;line-height:1.5">※患者調査（${esc(c.Rt.name)}）、${S.base&&0?'':''}福岡市住民基本台帳（令和8年9月末）等を基に算出。<br>※診療科目別は医療施設調査（令和5年）の外来患者延数の構成比。推定患者数＝外来比率÷（既存競合数＋1）。既存競合数は圏内の診療所${S.hosp?'・病院':''}数。${S.spec?esc(S.focus)+'は専門（'+esc(S.spec)+'）で絞っており、推定患者数＝外来比率÷（赤の件数＋黄の件数×0.5＋1）。':''}<br>※近郊の人口は令和2年国勢調査の年齢構成×2025年人口による推計。</div>`;
   G.push({id:'est',title:'推定患者数',file:'推定患者数',pages:[{o:'P',html:e}]});
   return G;
 }
@@ -521,7 +521,7 @@ function render(keep){
   if(!S.title||S.autoTitle){S.title=place(c)+'（'+S.focus+'）';S.autoTitle=true;$('title').value=S.title;}
   $('tPop').textContent=n0(c.popM+c.popF);$('tPopSub').textContent='世帯 '+n0(c.hh)+'　男 '+n0(c.popM)+'／女 '+n0(c.popF)+'　'+c.towns.length+'町丁'+(c.nman?'（按分率の手入力 '+c.nman+'町）':'');
   $('tPat').textContent=n1(c.tot);$('tPatSub').textContent='男 '+n1(c.tm)+'／女 '+n1(c.tf);
-  $('tDeptK').textContent=S.focus+'の推定患者数';$('tDept').textContent=n1(c.fd.est);$('tDeptSub').textContent='需要 '+n1(c.fd.need)+' ÷（競合 '+c.fd.comp+'＋1）'+(S.spec?'　黄（準競合）'+(c.fd.sub||0)+'件は割り算に入れていません':'');
+  $('tDeptK').textContent=S.focus+'の推定患者数';$('tDept').textContent=n1(c.fd.est);$('tDeptSub').textContent=S.spec?'需要 '+n1(c.fd.need)+' ÷（赤 '+c.fd.comp+'＋黄 '+(c.fd.sub||0)+'×0.5＋1）':'需要 '+n1(c.fd.need)+' ÷（競合 '+c.fd.comp+'＋1）';
   lockUi();if(S.lock&&!keep)ovRows(c);
   renderPages(c);
   const nn=c.list.filter(o=>o.no).length,nl=c.list.filter(o=>o.lt).length,ny=c.list.filter(o=>o.no&&o.sub).length;
@@ -588,12 +588,12 @@ function reportCsv(){const c=last,L=[];const q=v=>'"'+String(v).replace(/"/g,'""
   push(['診療圏調査',S.title]);push(['中心緯度',S.lat.toFixed(6),'中心経度',S.lng.toFixed(6),'半径m',c.Rm]);push(['受療率',c.Rt.name]);push([]);
   push(['区市町','町丁','key','按分率','按分率の決め方','町の人口','按分後','世帯数','人口の出どころ']);c.towns.forEach(o=>push([o.t.w,o.t.n,o.t.k,o.w.toFixed(4),o.man?'手入力':'自動（円との重なり）',o.t.m?o.pop.toFixed(1):'',o.t.m?o.part.toFixed(2):'',o.t.m?o.t.hh:'',o.t.m?BASIS[o.t.b]:'']));push([]);
   push(['年齢','男人口','女人口','受療率男','受療率女','患者男','患者女','計']);c.cls.forEach(r=>push([r.lab,r.pm.toFixed(1),r.pf.toFixed(1),r.rm,r.rf,r.xm.toFixed(2),r.xf.toFixed(2),(r.xm+r.xf).toFixed(2)]));push(['合計',c.popM.toFixed(1),c.popF.toFixed(1),'','',c.tm.toFixed(2),c.tf.toFixed(2),c.tot.toFixed(2)]);push([]);
-  push(['診療科目','シェア%','外来需要','圏内の競合数','推定患者数']);c.dept.forEach(d=>push([d.name,(d.share*100).toFixed(3),d.need.toFixed(2),d.comp,d.est.toFixed(2)]));push([]);
+  push(['診療科目','シェア%','外来需要','圏内の競合数','推定患者数']);c.dept.forEach(d=>push([d.name,(d.share*100).toFixed(3),d.need.toFixed(2),S.spec&&d.name===S.focus?'赤'+d.comp+'・黄'+(d.sub||0)+'（黄は0.5件として計算）':d.comp,d.est.toFixed(2)]));push([]);
   push(['番号','区分','円の内外','種別','除外理由','施設名','所在地','開設者','管理者','医籍登録年','院長の推定年齢','医師数','診療科目','病床','外来患者数／日','保険指定年月日','距離m','緯度','経度','備考']);
   c.list.forEach(o=>{const f=o.fc;push([o.no||o.lt||'',o.no?(o.sub?'黄（準競合）':'赤（競合）'):o.lt?(S.spec&&o.sub?'専門該当なし':'病院'):'',o.out?'円外':'円内',f.h?'病院':'診療所',f.nc===1?'保険外・閉院等':f.nc===2?'医務室・健診等':'',f.n,f.a,f.fo||'',f.di||'',(f.iy||[]).join('/'),ageStr(f),f.dr,f.d,f.b||'',f.pv,f.dy||'',Math.round(o.d),f.y,f.x,f.sp||'']);});push([]);
   push(['年齢','圏内男','圏内女']);AG.forEach((a,i)=>push([a,c.m[i].toFixed(1),c.f[i].toFixed(1)]));
   return '﻿'+L.join('\r\n');}
-function reportText(){const c=last;return '診療圏調査 '+S.title+'\n中心：'+place(c)+'付近（'+S.lat.toFixed(5)+', '+S.lng.toFixed(5)+'）半径'+n0(c.Rm)+'m\n圏内人口 '+n0(c.popM+c.popF)+'人（世帯 '+n0(c.hh)+'）\n推定外来患者数 '+n1(c.tot)+'人／日（'+c.Rt.name+'）\n'+S.focus+'：需要 '+n1(c.fd.need)+' ÷（競合 '+c.fd.comp+'＋1）＝ '+n1(c.fd.est)+'人／日\n競合：'+(c.list.filter(o=>o.no).map(o=>o.no+'.'+o.fc.n).join('、')||'なし')+'\n病院：'+(c.list.filter(o=>o.lt).map(o=>o.lt+'.'+o.fc.n).join('、')||'なし');}
+function reportText(){const c=last;return '診療圏調査 '+S.title+'\n中心：'+place(c)+'付近（'+S.lat.toFixed(5)+', '+S.lng.toFixed(5)+'）半径'+n0(c.Rm)+'m\n圏内人口 '+n0(c.popM+c.popF)+'人（世帯 '+n0(c.hh)+'）\n推定外来患者数 '+n1(c.tot)+'人／日（'+c.Rt.name+'）\n'+S.focus+(S.spec?'（専門：'+S.spec+'）':'')+'：需要 '+n1(c.fd.need)+' ÷（'+(S.spec?'赤 '+c.fd.comp+'＋黄 '+(c.fd.sub||0)+'×0.5':'競合 '+c.fd.comp)+'＋1）＝ '+n1(c.fd.est)+'人／日\n競合：'+(c.list.filter(o=>o.no).map(o=>o.no+'.'+o.fc.n).join('、')||'なし')+'\n病院：'+(c.list.filter(o=>o.lt).map(o=>o.lt+'.'+o.fc.n).join('、')||'なし');}
 $('pdfAll').onclick=()=>savePdf(['map','list','pop','est']);
 $('saveCsv').onclick=async()=>{if(!last)return;const name=fname('','csv');
   if(!INART){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([reportCsv()],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();say(name+' を保存しました。');return;}
