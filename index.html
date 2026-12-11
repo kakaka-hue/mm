@@ -98,7 +98,7 @@ button,select,input{font:inherit;color:inherit}
     <canvas id="map" aria-label="町丁の地図。タップで診療圏の中心を指定"></canvas>
     <div id="info" hidden></div>
     <div class="zoom"><button id="zin" type="button" aria-label="拡大">＋</button><button id="zout" type="button" aria-label="縮小">－</button><button id="zfit" type="button" aria-label="診療圏に合わせる">◎</button></div>
-    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span><i style="background:#ffd400;border-radius:2px"></i>専門で絞ったとき、それ以外の同じ科（円の外も同じ色）</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科あり。白抜きは科なし）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span>★空白地の候補（選んだ科の分）</span><span>色の濃さ＝人口密度</span><span id="attr"></span></div>
+    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span><i style="background:#ffd400;border-radius:2px"></i>専門で絞ったとき、それ以外の同じ科（円の外も同じ色）</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科あり。白抜きは科なし）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span>★空白地の候補（選んだ科・専門の分）</span><span>色の濃さ＝人口密度</span><span id="attr"></span></div>
   </div>
   <aside class="panel">
     <h2>条件</h2>
@@ -401,7 +401,7 @@ function paint(g,W,H,dp,V,P,sheet){
   if(c&&!sheet&&(S.lock||c.nman)){g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
     for(const o of c.cand){const X=sx(o.t.cx),Y=sy(o.t.cy);if(X<0||Y<0||X>W||Y>H)continue;const lab=Math.round(o.w*100)+'%';g.font=(o.man?'700 14px ':'12px ')+P.font;g.lineWidth=3.5;g.strokeStyle='#fff';g.strokeText(lab,X,Y+(V.s>0.11&&!bm?13:0));g.fillStyle=o.man?'#c00000':'#000';g.fillText(lab,X,Y+(V.s>0.11&&!bm?13:0));}
     if(SEL){const t=TOWNS.find(x=>x.k===SEL);if(t){g.setTransform(dp*V.s,0,0,dp*V.s,dp*V.x,dp*V.y);g.lineWidth=3/V.s;g.strokeStyle='#c00000';g.stroke(t.path);g.setTransform(dp,0,0,dp,0,0);}}}
-  if(!sheet){g.textAlign='center';g.textBaseline='middle';for(const grp of CANDS)if((grp[2]||'内科')===S.focus)for(const cd of grp[1]){const X=sx(px(cd[2])),Y=sy(py(cd[1]));if(X<-20||Y<-20||X>W+20||Y>H+20)continue;g.font='700 20px Arial';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#5a4300';g.strokeText('★',X,Y);g.fillStyle='#ffd21f';g.fillText('★',X,Y);
+  if(!sheet){g.textAlign='center';g.textBaseline='middle';for(const grp of CANDS)if((grp[2]||'内科')===S.focus&&(grp[3]||'')===(S.spec||''))for(const cd of grp[1]){const X=sx(px(cd[2])),Y=sy(py(cd[1]));if(X<-20||Y<-20||X>W+20||Y>H+20)continue;g.font='700 20px Arial';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#5a4300';g.strokeText('★',X,Y);g.fillStyle='#ffd21f';g.fillText('★',X,Y);
       if(V.s>0.012){g.font='700 11px '+P.font;const w=g.measureText(cd[0]).width;g.fillStyle='rgba(255,246,214,.92)';g.fillRect(X-w/2-3,Y+11,w+6,15);g.fillStyle='#5a4300';g.fillText(cd[0],X,Y+19);}}}
   if(c){for(const o of c.list){if(o.lt)mark(g,sx(o.fc.X),sy(o.fc.Y),o.lt,P.hosp,P,sheet);}for(const o of c.list){if(o.no&&o.sub)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),YEL,P,sheet);}for(const o of c.list){if(o.no&&!o.sub)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),P.hit,P,sheet);}
     const X=sx(c.cx),Y=sy(c.cy);if(!sheet){g.strokeStyle=bm?'#000':P.ink;g.lineWidth=2.5;g.beginPath();g.moveTo(X-9,Y);g.lineTo(X+9,Y);g.moveTo(X,Y-9);g.lineTo(X,Y+9);g.stroke();}
@@ -515,7 +515,9 @@ function render(keep){
   say('中心：'+place(c)+'付近　半径'+n0(S.radius)+'m　'+(S.rect?'配置図内 ':'圏内 ')+c.list.length+'施設'+(S.rect?'（うち円外 '+c.list.filter(o=>o.out).length+'）':'')+'（'+(S.spec?S.spec+'に当てはまる診療所（赤） '+(nn-ny)+'、それ以外の'+(S.focus==='内科'?'内科系':S.focus)+'（黄） '+ny+'、':S.focus+'の診療所 '+nn+'、')+S.focus+'のある病院 '+nl+'、その他 '+(c.list.length-nn-nl)+'）');
 }
 /* ---- 入力 ---- */
-const CANDS=[['【内科】街中のおすすめ（人口1.5万人以上・推定40人以上）',[['博多区 諸岡二丁目',33.56033,130.45065],['博多区 浦田一丁目',33.5783,130.4749],['早良区 有田五丁目',33.55584,130.33748],['東区 青葉三丁目',33.64337,130.46413],['西区 生の松原三丁目',33.57605,130.29976]]],
+const CANDS=[['【内科】街中トップ5',[['博多区 諸岡二丁目',33.56033,130.45065],['博多区 浦田一丁目',33.5783,130.4749],['早良区 有田五丁目',33.55584,130.33748],['東区 青葉三丁目',33.64337,130.46413],['西区 生の松原三丁目',33.57605,130.29976]]],
+ ['【内科・消化器】街中トップ5',[['西区 生の松原三丁目',33.57605,130.29976],['西区 小戸一丁目',33.59176,130.32131],['東区 香椎照葉六丁目',33.66805,130.41832],['東区 八田三丁目',33.63889,130.45604],['東区 香椎団地',33.65459,130.43718]],'内科','消化器・胃腸・肝臓'],
+ ['【内科・糖尿病】街中トップ5',[['博多区 三筑二丁目',33.54911,130.45604],['東区 松田三丁目',33.61645,130.44257],['西区 姪の浜四丁目',33.58727,130.32401],['城南区 友丘五丁目',33.55809,130.36982],['西区 上山門一丁目',33.57156,130.30784]],'内科','糖尿病・内分泌・代謝'],
  ['【整形外科】1.5km以内に整形外科の診療所なし（推定80人以上）',[['福津市 東福間三丁目',33.77563,130.50993]],'整形外科'],
  ['【整形外科】近くの整形外科が高齢の1人院長だけ（推定80人以上）',[['那珂川市 王塚台一丁目',33.50643,130.43718]],'整形外科'],
  ['【整形外科】3km以内の整形外科の半分以上が65歳以上（抜けると推定80人以上）',[['福津市 福間南五丁目',33.75322,130.48299],['古賀市 花鶴丘一丁目',33.72634,130.46682],['古賀市 今の庄一丁目',33.73082,130.4749]],'整形外科']];
@@ -523,8 +525,8 @@ function buildControls(){
   $('rateset').innerHTML=K.rates.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join('');
   $('focus').innerHTML=K.dept.map(d=>`<option>${esc(d[0])}</option>`).join('');
   $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('rectAll').checked=!!S.rect;$('base').value=S.base;
-  $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科5・整形外科5地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
-  $('cand').onchange=()=>{const v=$('cand').value;if(!v)return;if(v==='all'){const r=cv.getBoundingClientRect();let a=1e9,b2=-1e9,c2=1e9,d=-1e9;for(const g of CANDS)for(const q of g[1]){a=Math.min(a,px(q[2]));b2=Math.max(b2,px(q[2]));c2=Math.min(c2,py(q[1]));d=Math.max(d,py(q[1]));}V.s=Math.min(r.width/(b2-a),r.height/(d-c2))*0.85;V.x=r.width/2-(a+b2)/2*V.s;V.y=r.height/2-(c2+d)/2*V.s;draw();$('cand').value='';return;}const [i,j]=v.split('-').map(Number),c=CANDS[i][1][j];S.focus=CANDS[i][2]||'内科';S.spec='';$('focus').value=S.focus;specUi();S.ov={};S.lock=false;SEL=null;S.lat=c[1];S.lng=c[2];S.autoTitle=true;showInfo('');save();render();fit();};
+  $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科15・整形外科5地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
+  $('cand').onchange=()=>{const v=$('cand').value;if(!v)return;if(v==='all'){const r=cv.getBoundingClientRect();let a=1e9,b2=-1e9,c2=1e9,d=-1e9;for(const g of CANDS)for(const q of g[1]){a=Math.min(a,px(q[2]));b2=Math.max(b2,px(q[2]));c2=Math.min(c2,py(q[1]));d=Math.max(d,py(q[1]));}V.s=Math.min(r.width/(b2-a),r.height/(d-c2))*0.85;V.x=r.width/2-(a+b2)/2*V.s;V.y=r.height/2-(c2+d)/2*V.s;draw();$('cand').value='';return;}const [i,j]=v.split('-').map(Number),c=CANDS[i][1][j];S.focus=CANDS[i][2]||'内科';S.spec=CANDS[i][3]||'';$('focus').value=S.focus;specUi();S.ov={};S.lock=false;SEL=null;S.lat=c[1];S.lng=c[2];S.autoTitle=true;showInfo('');save();render();fit();};
   $('base').onchange=()=>{S.base=$('base').value;BASEFAIL=false;save();render();};
   $('title').oninput=()=>{S.title=$('title').value;S.autoTitle=false;save();if(last)renderPages(last);};
   $('radius').oninput=()=>{const v=+$('radius').value;if(v>=100&&v<=5000){S.radius=v;save();render();}};
