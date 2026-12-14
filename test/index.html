@@ -103,7 +103,7 @@ button,select,input{font:inherit;color:inherit}
     <div id="info" hidden></div>
     <div class="zoom"><button id="zin" type="button" aria-label="拡大">＋</button><button id="zout" type="button" aria-label="縮小">－</button><button id="zfit" type="button" aria-label="診療圏に合わせる">◎</button></div>
     <div id="aiOut" hidden></div>
-    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span><i style="background:#ffd400;border-radius:2px"></i>専門で絞ったとき、それ以外の同じ科（円の外も同じ色）</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科あり。白抜きは科なし）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span>★空白地の候補（選んだ科・専門の分）</span><span><i style="background:#0b53c1;border-radius:50%"></i>AIおすすめ（番号＝順位）</span><span><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり</span><span><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span>色の濃さ＝人口密度</span><span id="attr"></span></div>
+    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span><i style="background:#ffd400;border-radius:2px"></i>専門で絞ったとき、それ以外の同じ科（円の外も同じ色）</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科あり。白抜きは科なし）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span>★空白地の候補（選んだ科・専門の分）</span><span><i style="background:#0b53c1;border-radius:50%"></i>AIおすすめ（番号＝順位）</span><span><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり（専門で消化器を選んだとき）</span><span><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span>色の濃さ＝人口密度</span><span id="attr"></span></div>
   </div>
   <aside class="panel">
     <h2>条件</h2>
@@ -118,7 +118,6 @@ button,select,input{font:inherit;color:inherit}
     <div class="fld"><label for="spec">専門で絞る（当てはまる所＝赤、同じ科でそれ以外＝黄）</label><select class="in" id="spec"></select></div>
     <label class="chk"><input type="checkbox" id="hospComp"> 同じ科のある病院も競合に数える</label>
     <div class="fld"><label for="ageX">高齢の院長の診療所を競合から外す</label><select class="in" id="ageX"><option value="0">外さない</option><option value="65">推定65歳以上を外す</option><option value="70">推定70歳以上を外す</option></select></div>
-    <div class="fld"><label for="endo">内視鏡のある診療所を地図に出す（紫の◆）</label><select class="in" id="endo"><option value="">出さない</option><option value="x">消化器科・胃腸科を掲げていない所だけ</option><option value="a">内視鏡のある所すべて</option></select></div>
     <label class="chk"><input type="checkbox" id="rectAll"> 配置図の四角に入る施設は円の外も載せる</label>
     <label class="chk"><input type="checkbox" id="showAll"> その科以外の施設も一覧に出す</label>
     <div class="fld" id="lockBox">
@@ -263,10 +262,10 @@ body.nok .ph{width:auto;height:auto;overflow:visible}body.nok .ph>.page{transfor
 <li>「街中から」は福岡市内で人口の多い地点、「全域から」は近郊を含む地点が対象です。</li>
 <li>バスの通る道路かどうかは、バス路線のデータを入れていないため、今は条件に入っていません。</li>
 </ul>
-<h3>高齢の院長を競合から外す・内視鏡の表示</h3>
+<h3>高齢の院長を競合から外す・内視鏡の印</h3>
 <ul>
 <li>院長の推定年齢（医籍登録年＋25歳）が65歳または70歳以上の診療所を、競合の数から外せます。年齢が分からない診療所（同姓同名など）は外していません。病院は対象外です。</li>
-<li>内視鏡の◆は、消化器内視鏡専門医がいる、内視鏡内科などを標榜している、名称に「内視鏡」が入っている、のいずれかに当てはまる施設です。内視鏡検査を実施しているかどうかの届出データそのものではないので、専門医がいなくても内視鏡をしている診療所は拾えていません。</li>
+<li>内科で専門を「消化器・胃腸・肝臓」に絞ると、赤・黄の色分けに重ねて、内視鏡のある施設に紫の◆が出ます。推定患者数の計算には使っていません。◆は、消化器内視鏡専門医がいる、内視鏡内科などを標榜している、名称に「内視鏡」が入っている、のいずれかに当てはまる施設です。内視鏡検査を実施しているかどうかの届出データそのものではないので、専門医がいなくても内視鏡をしている診療所は拾えていません。</li>
 </ul>
 <h3>注意</h3>
 <ul>
@@ -404,7 +403,8 @@ const YEL='#ffd400';
 const aged=f=>{if(!S.ageX||f.h||!f.di)return false;const a=ageOf(f);return !!(a&&a[0]>=S.ageX);};
 const endoWhy=f=>{if(f._en)return f._en;const r=[];if(spList(f).includes('消化器内視鏡専門医'))r.push('消化器内視鏡専門医');if(dList(f).some(x=>x.includes('内視鏡')))r.push('内視鏡の科を標榜');if((f.n||'').includes('内視鏡'))r.push('名称に内視鏡');return f._en=r;};
 const hasShoka=f=>dList(f).some(x=>/消化器|胃腸/.test(x));
-const endoShow=f=>S.endo&&!f.nc&&endoWhy(f).length>0&&(S.endo==='a'||!hasShoka(f));
+const endoOn=()=>S.focus==='内科'&&S.spec==='消化器・胃腸・肝臓';
+const endoShow=f=>endoOn()&&!f.nc&&endoWhy(f).length>0;
 function mark(g,X,Y,lab,col,P,big){const r=big?16:9,ex=col==='EX';if(ex)col='#fff';g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle=ex?'#888':'#fff';g.lineWidth=big?2:1.5;g.stroke();g.font='700 '+(big?(String(lab).length>1?16:19):11)+'px Arial,'+P.font;g.fillStyle=ex?'#666':col===YEL?'#000':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,X,Y+.5);}
 function paint(g,W,H,dp,V,P,sheet){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.bg;g.fillRect(0,0,W*dp,H*dp);
@@ -440,7 +440,7 @@ function paint(g,W,H,dp,V,P,sheet){
   if(!sheet){g.textAlign='center';g.textBaseline='middle';for(const grp of CANDS)if((grp[2]||'内科')===S.focus&&(grp[3]||'')===(S.spec||''))for(const cd of grp[1]){const X=sx(px(cd[2])),Y=sy(py(cd[1]));if(X<-20||Y<-20||X>W+20||Y>H+20)continue;g.font='700 20px Arial';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#5a4300';g.strokeText('★',X,Y);g.fillStyle='#ffd21f';g.fillText('★',X,Y);
       if(V.s>0.012){g.font='700 11px '+P.font;const w=g.measureText(cd[0]).width;g.fillStyle='rgba(255,246,214,.92)';g.fillRect(X-w/2-3,Y+11,w+6,15);g.fillStyle='#5a4300';g.fillText(cd[0],X,Y+19);}}}
   if(c){for(const o of c.list){if(o.lt)mark(g,sx(o.fc.X),sy(o.fc.Y),o.lt,P.hosp,P,sheet);}for(const o of c.list){if(o.no&&o.ex)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),'EX',P,sheet);}for(const o of c.list){if(o.no&&o.sub&&!o.ex)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),YEL,P,sheet);}for(const o of c.list){if(o.no&&!o.sub&&!o.ex)mark(g,sx(o.fc.X),sy(o.fc.Y),String(o.no),P.hit,P,sheet);}
-  if(S.endo){const hw=sheet?(S.rect?1e9:0):0;for(const f of FAC){if(!endoShow(f))continue;const X=sx(f.X),Y=sy(f.Y);if(X<-10||Y<-10||X>W+10||Y>H+10)continue;const q=sheet?8:6,dx=sheet?-15:-9,dy=sheet?-15:-9;g.beginPath();g.moveTo(X+dx,Y+dy-q);g.lineTo(X+dx+q,Y+dy);g.lineTo(X+dx,Y+dy+q);g.lineTo(X+dx-q,Y+dy);g.closePath();g.fillStyle='#7b2fbe';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}}
+  if(endoOn()){for(const f of FAC){if(!endoShow(f))continue;const X=sx(f.X),Y=sy(f.Y);if(X<-10||Y<-10||X>W+10||Y>H+10)continue;const q=sheet?8:6,dx=sheet?-15:-9,dy=sheet?-15:-9;g.beginPath();g.moveTo(X+dx,Y+dy-q);g.lineTo(X+dx+q,Y+dy);g.lineTo(X+dx,Y+dy+q);g.lineTo(X+dx-q,Y+dy);g.closePath();g.fillStyle='#7b2fbe';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}}
   if(!sheet&&HL&&HL.f){const X=sx(HL.f.X),Y=sy(HL.f.Y),o=c&&c.list.find(q=>q.fc===HL.f);if(o&&(o.no||o.lt))mark(g,X,Y,String(o.no||o.lt),o.lt?P.hosp:o.sub?YEL:P.hit,P,true);else{g.beginPath();g.arc(X,Y,8,0,7);g.fillStyle='#0b53c1';g.fill();}g.beginPath();g.arc(X,Y,22,0,7);g.lineWidth=7;g.strokeStyle='#fff';g.stroke();g.lineWidth=4;g.strokeStyle='#0b53c1';g.stroke();}
     const X=sx(c.cx),Y=sy(c.cy);if(!sheet){g.strokeStyle=bm?'#000':P.ink;g.lineWidth=2.5;g.beginPath();g.moveTo(X-9,Y);g.lineTo(X+9,Y);g.moveTo(X,Y-9);g.lineTo(X,Y+9);g.stroke();}
     else{g.font='700 11px '+P.font;g.textAlign='left';g.textBaseline='bottom';const rs=[];for(let r=500;r<c.Rm;r+=500)rs.push(r);rs.push(c.Rm);for(const r of rs){const lab=r>=1000?(r/1000)+'km':r+'m',yy=sy(c.cy-r*c.fy)-2,xx=X+4,w=g.measureText(lab).width;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(xx-2,yy-13,w+4,14);g.fillStyle='#000';g.fillText(lab,xx,yy);}}}
@@ -477,7 +477,7 @@ function shown(c){return c.list.filter(o=>o.no||o.lt||S.all);}
 function pagesFor(c){
   const G=[],head=`<div class="hd"><span>${esc(S.focus)}</span><span>${esc(place(c))} 周辺（半径${n0(c.Rm)}m）</span></div>`;
   /* 1 配置図 */
-  G.push({id:'map',title:'医療施設配置図',file:'配置図',pages:[{o:'L',html:head+`<canvas data-map="1" style="width:1063px;height:694px;border:1px solid #000;display:block"></canvas><div class="foot"><span class="dot r">1</span> ${S.spec?esc(S.spec)+"に当てはまる診療所　<span class=\"dot y\">2</span> それ以外の"+(S.focus==="内科"?"内科系":esc(S.focus))+"の診療所":esc(S.focus)+"の診療所"}　${S.ageX?'<span class="dot" style="background:#fff;color:#666;box-shadow:inset 0 0 0 1.5px #888">3</span> 院長が推定'+S.ageX+'歳以上（競合から除外）　':''}${S.endo?'<span style="color:#7b2fbe">◆</span> 内視鏡あり'+(S.endo==='x'?'（消化器科・胃腸科の標榜なし）':'')+'　':''}<span class="dot g">A</span> ${esc(S.focus)}のある病院　円は中心から500mごと（外側が半径${n0(c.Rm)}m）</div>`}]});
+  G.push({id:'map',title:'医療施設配置図',file:'配置図',pages:[{o:'L',html:head+`<canvas data-map="1" style="width:1063px;height:694px;border:1px solid #000;display:block"></canvas><div class="foot"><span class="dot r">1</span> ${S.spec?esc(S.spec)+"に当てはまる診療所　<span class=\"dot y\">2</span> それ以外の"+(S.focus==="内科"?"内科系":esc(S.focus))+"の診療所":esc(S.focus)+"の診療所"}　${S.ageX?'<span class="dot" style="background:#fff;color:#666;box-shadow:inset 0 0 0 1.5px #888">3</span> 院長が推定'+S.ageX+'歳以上（競合から除外）　':''}${endoOn()?'<span style="color:#7b2fbe">◆</span> 内視鏡あり　':''}<span class="dot g">A</span> ${esc(S.focus)}のある病院　円は中心から500mごと（外側が半径${n0(c.Rm)}m）</div>`}]});
   /* 2 施設リスト */
   const rows=shown(c),lp=[];let cur=[],lines=0;
   for(const o of rows){const f=o.fc;const ln=Math.max(3.4,Math.ceil(f.d.length/17)+.4,Math.ceil((f.sp||'').length/26)*.9+.4,Math.ceil(f.n.length/12)+.4,Math.ceil((f.fo||'').length/10)+.4);if(lines+ln>45&&cur.length){lp.push(cur);cur=[];lines=0;}cur.push(o);lines+=ln;}
@@ -586,7 +586,7 @@ const CANDS=[['【内科】街中トップ5',[['西区 上山門二丁目',33.57
 function buildControls(){
   $('rateset').innerHTML=K.rates.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join('');
   $('focus').innerHTML=K.dept.map(d=>`<option>${esc(d[0])}</option>`).join('');
-  $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('ageX').value=String(S.ageX||0);$('endo').value=S.endo||'';$('rectAll').checked=!!S.rect;$('base').value=S.base;
+  $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('ageX').value=String(S.ageX||0);$('rectAll').checked=!!S.rect;$('base').value=S.base;
   $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科15・整形外科10地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
   $('cand').onchange=()=>{const v=$('cand').value;if(!v)return;if(v==='all'){const r=cv.getBoundingClientRect();let a=1e9,b2=-1e9,c2=1e9,d=-1e9;for(const g of CANDS)for(const q of g[1]){a=Math.min(a,px(q[2]));b2=Math.max(b2,px(q[2]));c2=Math.min(c2,py(q[1]));d=Math.max(d,py(q[1]));}V.s=Math.min(r.width/(b2-a),r.height/(d-c2))*0.85;V.x=r.width/2-(a+b2)/2*V.s;V.y=r.height/2-(c2+d)/2*V.s;draw();$('cand').value='';return;}const [i,j]=v.split('-').map(Number),c=CANDS[i][1][j];S.focus=CANDS[i][2]||'内科';S.spec=CANDS[i][3]||'';$('focus').value=S.focus;specUi();S.ov={};S.lock=false;SEL=null;S.lat=c[1];S.lng=c[2];S.autoTitle=true;showInfo('');save();render();fit();};
   $('base').onchange=()=>{S.base=$('base').value;BASEFAIL=false;save();render();};
@@ -596,7 +596,6 @@ function buildControls(){
   $('focus').onchange=()=>{S.focus=$('focus').value;S.spec='';specUi();save();render();};
   $('spec').onchange=()=>{S.spec=$('spec').value;save();render();};
   $('ageX').onchange=()=>{S.ageX=+$('ageX').value;save();render();};
-  $('endo').onchange=()=>{S.endo=$('endo').value;save();render();if(S.endo){const n=FAC.filter(endoShow).length;say('内視鏡のある診療所・病院を紫の◆で表示しました（'+n+'件）。印をタップすると根拠が出ます。');}};
   $('aiBtn').onclick=aiSearch;
   $('aiOut').addEventListener('click',e=>{if(e.target.id==='aiClose'){S.ai=null;save();aiUi();draw();return;}const tr=e.target.closest('tr[data-i]');if(!tr||!S.ai)return;const a=S.ai.list[+tr.dataset.i];S.ov={};S.lock=false;SEL=null;S.lat=a.la;S.lng=a.lo;S.autoTitle=true;showInfo('');save();render();fit();document.querySelector('.mapbox').scrollIntoView({block:'start'});});
   $('rectAll').onchange=()=>{S.rect=$('rectAll').checked;save();render();};
