@@ -123,7 +123,7 @@ button,select,input{font:inherit;color:inherit}
     <div id="info" hidden></div>
     <div class="zoom"><button id="zin" type="button" aria-label="拡大">＋</button><button id="zout" type="button" aria-label="縮小">－</button><button id="zfit" type="button" aria-label="診療圏に合わせる">◎</button></div>
     <div id="aiOut" hidden></div>
-    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span id="lgY" hidden><i style="background:#ffd400;border-radius:2px"></i>同じ科で、選んだ専門以外</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科があるもの）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span id="lgE" hidden><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり</span><span id="lgX" hidden><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span id="attr"></span></div>
+    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span id="lgY" hidden><i style="background:#ffd400;border-radius:2px"></i>同じ科で、選んだ専門以外</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科があるもの）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span id="lgE" hidden><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり</span><span id="lgX" hidden><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span id="lgB" hidden><i style="background:#1565c0;height:3px;border-radius:0;vertical-align:3px"></i>バス路線（太いほど系統が多い）<i style="background:#fff;border:1.6px solid #1565c0;margin-left:8px"></i>バス停</span><span id="attr"></span></div>
   </div>
   <aside class="panel">
     <h2>条件</h2>
@@ -135,6 +135,7 @@ button,select,input{font:inherit;color:inherit}
     </div>
     <div class="fld"><label for="rateset">受療率（外来・一般診療所）</label><select class="in" id="rateset"></select></div>
     <div class="fld"><label for="base">背景地図</label><select class="in" id="base"><option value="gsi">地理院地図（淡色）</option><option value="osm">OpenStreetMap</option><option value="none">なし（町丁の境界だけ）</option></select></div>
+    <label class="chk" id="busRow" hidden><input type="checkbox" id="busChk"> バス路線・バス停を地図に重ねる</label>
     <div class="fld"><label for="spec">専門で絞る（当てはまる所＝赤、同じ科でそれ以外＝黄）</label><select class="in" id="spec"></select></div>
     <label class="chk"><input type="checkbox" id="hospComp"> 同じ科のある病院も競合に数える</label>
     <div class="fld"><label for="ageX">高齢の院長の診療所を競合から外す</label><select class="in" id="ageX"><option value="0">外さない</option><option value="65">推定65歳以上を外す</option><option value="70">推定70歳以上を外す</option></select></div>
@@ -264,6 +265,7 @@ body.nok .ph{width:auto;height:auto;overflow:visible}body.nok .ph>.page{transfor
 <li>近郊の人口：令和2年国勢調査 小地域集計（年齢5歳階級・男女別）の年齢構成に、naika-mapの2025年人口を掛けた推計。<a href="https://www.e-stat.go.jp/gis/statmap-search?page=1&type=1&toukeiCode=00200521&toukeiYear=2020&aggregateUnit=A&serveyId=A002005212020&statsId=T001082">e-Stat 統計地理情報システム</a></li>
 <li>町丁の境界・医療機関：naika-map のデータ（国勢調査2020 小地域境界、厚生労働省 医療情報ネット オープンデータ、九州厚生局の一覧）。</li>
 <li>受療率：患者調査 令和5年 都道府県編 第36表／平成20年 閲覧第129表。<a href="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040234480&fileKind=1">令和5年</a>　<a href="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000006005952&fileKind=1">平成20年</a></li>
+<li>バス路線・バス停：国土数値情報（バスルート N07・バス停留所 P11、令和4年度、福岡県）（国土交通省）を加工して作成。<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N07-v2_0.html">バスルート</a>　<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P11-v3_0.html">バス停留所</a>。運行本数のデータは無く、線の太さは「その区間を通る系統の数」（両端のバス停に共通する系統。交差点で切れている区間はつながる区間からの推定）です。4段階：1～4、5～9、10～19、20以上。</li>
 <li>科別シェア：医療施設調査 令和5年 全国編 <a href="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040222726&fileKind=1">第146表</a>・<a href="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040222727&fileKind=1">第147表</a></li>
 </ul>
 <h3>「★ 空白地の候補」街中トップ5の順位の付け方</h3>
@@ -342,7 +344,7 @@ const px=lng=>mx(lng)-MX0, py=lat=>MY0-my(lat);
 const mlat=p=>111132.92-559.82*Math.cos(2*p*D2R)+1.175*Math.cos(4*p*D2R),mlng=p=>111412.84*Math.cos(p*D2R)-93.5*Math.cos(3*p*D2R)+0.118*Math.cos(5*p*D2R);
 const fxOf=lat=>RM*D2R/mlng(lat),fyOf=lat=>RM*D2R*kf(lat)/mlat(lat);
 const toLng=X=>(X+MX0)/RM/D2R, toLat=Y=>(2*Math.atan(Math.exp((MY0-Y)/RM))-Math.PI/2)/D2R;
-let TOWNS=[],WARDS=[],FAC=[],ready=false;
+let TOWNS=[],WARDS=[],FAC=[],BUS=null,ready=false;
 function ringArea(r){let a=0;for(let i=0,n=r.length;i<n;i++){const p=r[i],q=r[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;}
 function prep(){
   for(const t of TOWNS){
@@ -356,6 +358,16 @@ function prep(){
   for(const w of WARDS){const p=new Path2D();for(const r of w.g){r.forEach((c,i)=>{const X=px(c[0]),Y=py(c[1]);i?p.lineTo(X,Y):p.moveTo(X,Y);});p.closePath();}w.path=p;}
   for(const f of FAC){f.X=px(f.x);f.Y=py(f.y);f.ds=f.d?f.d.split('、'):[];}
 }
+/* ---- バス（国土数値情報）：系統数で4段階の線、停留所 ---- */
+const BUSC='#1565c0',busOn=()=>!!BUS&&S.bus!==false;
+function prepBus(){if(!BUS)return;BUS.P=[0,1,2,3].map(()=>new Path2D());
+  for(const r of BUS.rt){const k=r[0],p=BUS.P[k>=20?3:k>=10?2:k>=5?1:0],a=r[1];let x=a[0],y=a[1];p.moveTo(px(x/1e5),py(y/1e5));for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(px(x/1e5),py(y/1e5));}}
+  BUS.S=BUS.st.map(b=>({X:px(b[0]),Y:py(b[1]),n:b[2],o:BUS.op[b[3]],s:b[4]}));}
+const stopVis=()=>busOn()&&V.s>0.06;
+function stopAt(x,y){if(!stopVis())return null;let best=null,bd=10;for(const b of BUS.S){const d=Math.hypot(b.X*V.s+V.x-x,b.Y*V.s+V.y-y);if(d<bd){bd=d;best=b;}}return best;}
+function stopHtml(b){const ns=b.s.map(i=>BUS.sys[i]),m=40;return `<b>バス停　${esc(b.n)}</b><table><tr><td>事業者</td><td>${esc(b.o)}</td></tr><tr><td>系統の数</td><td>${ns.length}</td></tr><tr><td>系統</td><td>${esc(ns.slice(0,m).join('、'))}${ns.length>m?'　ほか'+(ns.length-m):''}</td></tr></table><span style="color:var(--sub)">国土数値情報（令和4年度）。運行本数は入っていません。</span>`;}
+function busNear(c){if(!busOn())return '';let b=null,bd=1e9,n=0;const ks=new Set();for(const q of BUS.S){const d=Math.hypot((q.X-c.cx)/c.fx,(q.Y-c.cy)/c.fy);if(d<bd){bd=d;b=q;}if(d<=300){n++;q.s.forEach(k=>ks.add(k));}}
+  return b?'　最寄りバス停：'+b.n+'（約'+n0(Math.round(bd/10)*10)+'m・'+b.s.length+'系統）、300m以内に'+n+'か所・'+ks.size+'系統':'';}
 /* ---- 円との重なり（凸多角形でクリップ） ---- */
 function clipRing(ring,cx,cy,R,Ry,N=72){
   let out=ring;
@@ -457,12 +469,17 @@ function paint(g,W,H,dp,V,P,sheet){
     if(!bm){g.fillStyle=P.paper;g.fill(t.path);if(a>0.01){g.globalAlpha=sheet?a*.6:a;g.fillStyle=P.acc;g.fill(t.path);g.globalAlpha=1;}g.stroke(t.path);}
     else{if(a>0.01&&!sheet){g.globalAlpha=a*.3;g.fillStyle=P.acc;g.fill(t.path);}g.globalAlpha=.45;g.stroke(t.path);g.globalAlpha=1;}}
   g.lineWidth=1.6/V.s;g.strokeStyle=bm?'#333':P.ink;g.globalAlpha=.55;for(const w of WARDS)g.stroke(w.path);g.globalAlpha=1;
+  if(busOn()&&!sheet){const BW=[1.3,2.4,3.6,5],BA=[.5,.65,.78,.9];g.lineJoin=g.lineCap='round';g.strokeStyle=BUSC;for(let i=V.s<0.012?1:0;i<4;i++){g.lineWidth=BW[i]/V.s;g.globalAlpha=BA[i];g.stroke(BUS.P[i]);}g.globalAlpha=1;g.lineJoin='miter';g.lineCap='butt';}
   const c=last;
   if(c){const ring=sheet?'#000':P.hit;g.beginPath();g.ellipse(c.cx,c.cy,c.R,c.Ry,0,0,Math.PI*2);if(!sheet){g.fillStyle=P.hit;g.globalAlpha=bm?.05:.07;g.fill();g.globalAlpha=1;}g.lineWidth=(sheet?1.3:2)/V.s;g.strokeStyle=ring;g.stroke();
     g.lineWidth=(sheet?1:1)/V.s;if(!sheet)g.setLineDash([6/V.s,5/V.s]);for(let r=500;r<c.Rm-1;r+=500){g.beginPath();g.ellipse(c.cx,c.cy,r*c.fx,r*c.fy,0,0,Math.PI*2);g.stroke();}g.setLineDash([]);
     if(sheet){g.lineWidth=1/V.s;g.beginPath();g.moveTo(x0,c.cy);g.lineTo(x1,c.cy);g.moveTo(c.cx,y0);g.lineTo(c.cx,y1);g.stroke();}}
   g.setTransform(dp,0,0,dp,0,0);
   const fk=deptKeys(S.focus),big=V.s>0.04,sx=X=>X*V.s+V.x,sy=Y=>Y*V.s+V.y;
+  if(!sheet&&stopVis()){const r=V.s>0.2?4:2.6,nm=V.s>0.4;g.font='10.5px '+P.font;g.textAlign='left';g.textBaseline='middle';g.lineJoin='round';
+    for(const b of BUS.S){const X=sx(b.X),Y=sy(b.Y);if(X<-5||Y<-5||X>W+5||Y>H+5)continue;g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=1.6;g.strokeStyle=BUSC;g.stroke();
+      if(nm){g.lineWidth=3;g.strokeStyle='#fff';g.strokeText(b.n,X+7,Y);g.fillStyle='#0d3c78';g.fillText(b.n,X+7,Y);}}
+    if(HL&&HL.b){const X=sx(HL.b.X),Y=sy(HL.b.Y);g.beginPath();g.arc(X,Y,14,0,7);g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.lineWidth=3;g.strokeStyle=BUSC;g.stroke();}}
   if(!sheet)for(const pass of [0,1,2,3])for(const f of FAC){const X=sx(f.X),Y=sy(f.Y);if(X<-10||Y<-10||X>W+10||Y>H+10)continue;
     const isEx=!f.h&&!f.nc&&baseHit(f,fk)&&aged(f),isHit=!f.h&&!f.nc&&baseHit(f,fk)&&!isEx,isSub=isHit&&!specHit(f);
     if(pass===0&&!f.h&&!isHit){if(V.s<0.02)continue;g.fillStyle=bm?'#444':P.sub;g.globalAlpha=bm?.6:.45;g.beginPath();g.arc(X,Y,big?2.4:1.4,0,7);g.fill();g.globalAlpha=1;}
@@ -496,7 +513,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(
 cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);const dx=e.offsetX-o[0],dy=e.offsetY-o[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
   if(ptr.size===1){V.x+=dx;V.y+=dy;moved+=Math.abs(dx)+Math.abs(dy);draw();}
   else if(ptr.size===2){const p=[...ptr.values()];const d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch){zoomAt((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2,d/pinch);}pinch=d;moved=99;}});
-const up=e=>{const had=ptr.has(e.pointerId);const n=ptr.size;ptr.delete(e.pointerId);if(had&&n===1&&moved<6&&e.type==='pointerup'&&ready){if(S.mode==='info'){const ff=facAt(e.offsetX,e.offsetY);if(ff){showInfo(facHtml(ff));HL={f:ff};draw();return;}const tw=townAt((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);showInfo(tw?townHtml(tw):'');HL=tw?{t:tw}:null;draw();return;}showInfo('');if(S.lock){pickTown((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);return;}S.ov={};S.lng=toLng((e.offsetX-V.x)/V.s);S.lat=toLat((e.offsetY-V.y)/V.s);save();render();}if(ptr.size<2)pinch=0;};
+const up=e=>{const had=ptr.has(e.pointerId);const n=ptr.size;ptr.delete(e.pointerId);if(had&&n===1&&moved<6&&e.type==='pointerup'&&ready){if(S.mode==='info'){const ff=facAt(e.offsetX,e.offsetY);if(ff){showInfo(facHtml(ff));HL={f:ff};draw();return;}const bs=stopAt(e.offsetX,e.offsetY);if(bs){showInfo(stopHtml(bs));HL={b:bs};draw();return;}const tw=townAt((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);showInfo(tw?townHtml(tw):'');HL=tw?{t:tw}:null;draw();return;}showInfo('');if(S.lock){pickTown((e.offsetX-V.x)/V.s,(e.offsetY-V.y)/V.s);return;}S.ov={};S.lng=toLng((e.offsetX-V.x)/V.s);S.lat=toLat((e.offsetY-V.y)/V.s);save();render();}if(ptr.size<2)pinch=0;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function zoomAt(x,y,k){const s=Math.max(0.004,Math.min(1.2,V.s*k));k=s/V.s;V.x=x-(x-V.x)*k;V.y=y-(y-V.y)*k;V.s=s;draw();}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.2:1/1.2);},{passive:false});
@@ -603,7 +620,7 @@ function pickTown(wx,wy){const hit=townAt(wx,wy);
   render();const row=$('ovList').querySelector('[data-k="'+SEL+'"]');if(row){const bx=$('ovList');bx.scrollTop=row.offsetTop-bx.offsetTop-60;const i=row.querySelector('input');try{i.focus({preventScroll:true});i.select();}catch(e){}}}
 function ovRows(c){const rows=c.cand.filter(o=>o.t.m).slice().sort((a,b)=>b.t.pop*Math.max(b.w,b.aw)-a.t.pop*Math.max(a.w,a.aw));
   $('ovList').innerHTML=rows.map(o=>`<div class="r${o.man?' man':''}${o.t.k===SEL?' sel':''}" data-k="${esc(o.t.k)}"><span>${esc(o.t.n||o.t.w)}<small>人口 ${n0(o.t.pop)}人　自動 ${Math.round(o.aw*100)}%</small></span><input type="number" min="0" max="100" step="5" inputmode="numeric" aria-label="${esc(o.t.n||o.t.w)}の按分率" placeholder="${Math.round(o.aw*100)}" value="${o.man?S.ov[o.t.k]:''}"><span>%</span><button type="button" title="自動に戻す" aria-label="自動に戻す"${o.man?'':' disabled'}>×</button></div>`).join('');}
-function lockUi(){$('lgY').hidden=!S.spec;$('lgE').hidden=!endoOn();$('lgX').hidden=!S.ageX;$('ovBox').hidden=!S.lock;$('lockBtn').textContent=S.lock?'候補地を選び直す（確定を解除）':'この候補地で確定して按分率を入力';$('lockBtn').classList.toggle('main',!S.lock);cv.style.cursor=S.mode==='info'||S.lock?'pointer':'crosshair';$('mPlace').textContent=S.lock?'按分率を入れる':'候補地を置く';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));}
+function lockUi(){$('lgB').hidden=!busOn();$('lgY').hidden=!S.spec;$('lgE').hidden=!endoOn();$('lgX').hidden=!S.ageX;$('ovBox').hidden=!S.lock;$('lockBtn').textContent=S.lock?'候補地を選び直す（確定を解除）':'この候補地で確定して按分率を入力';$('lockBtn').classList.toggle('main',!S.lock);cv.style.cursor=S.mode==='info'||S.lock?'pointer':'crosshair';$('mPlace').textContent=S.lock?'按分率を入れる':'候補地を置く';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));}
 function render(keep){
   const c=last=calc();draw();if(!c)return;
   if(!S.title||S.autoTitle){S.title=place(c)+'（'+S.focus+'）';S.autoTitle=true;$('title').value=S.title;}
@@ -613,7 +630,7 @@ function render(keep){
   lockUi();aiUi();if(S.lock&&!keep)ovRows(c);
   renderPages(c);
   const nn=c.list.filter(o=>o.no).length,nl=c.list.filter(o=>o.lt).length,ny=c.list.filter(o=>o.no&&o.sub).length;
-  say('中心：'+place(c)+'付近　半径'+n0(S.radius)+'m　'+(S.rect?'配置図内 ':'圏内 ')+c.list.length+'施設'+(S.rect?'（うち円外 '+c.list.filter(o=>o.out).length+'）':'')+'（'+(S.spec?S.spec+'に当てはまる診療所（赤） '+(nn-ny)+'、それ以外の'+(S.focus==='内科'?'内科系':S.focus)+'（黄） '+ny+'、':S.focus+'の診療所 '+nn+'、')+S.focus+'のある病院 '+nl+'、その他 '+(c.list.length-nn-nl)+'）');
+  say('中心：'+place(c)+'付近　半径'+n0(S.radius)+'m　'+(S.rect?'配置図内 ':'圏内 ')+c.list.length+'施設'+(S.rect?'（うち円外 '+c.list.filter(o=>o.out).length+'）':'')+'（'+(S.spec?S.spec+'に当てはまる診療所（赤） '+(nn-ny)+'、それ以外の'+(S.focus==='内科'?'内科系':S.focus)+'（黄） '+ny+'、':S.focus+'の診療所 '+nn+'、')+S.focus+'のある病院 '+nl+'、その他 '+(c.list.length-nn-nl)+'）'+busNear(c));
 }
 /* ---- 入力 ---- */
 const CANDS=[['【内科】街中トップ5',[['西区 上山門二丁目',33.57156,130.30245],['西区 野方五丁目',33.5536,130.30514],['博多区 浦田一丁目',33.5783,130.4749],['早良区 有田五丁目',33.55584,130.33748],['東区 青葉七丁目',33.63664,130.46413]]],
@@ -657,7 +674,8 @@ function setView(v){const ed=v==='edit';$('viewMap').hidden=ed;$('viewEdit').hid
 function buildControls(){
   $('rateset').innerHTML=K.rates.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join('');
   $('focus').innerHTML=K.dept.map(d=>`<option>${esc(d[0])}</option>`).join('');
-  $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('ageX').value=String(S.ageX||0);$('rectAll').checked=!!S.rect;$('base').value=S.base;
+  $('title').value=S.title;$('radius').value=S.radius;$('rateset').value=S.rate;$('focus').value=S.focus;specUi();$('hospComp').checked=S.hosp;$('showAll').checked=S.all;$('ageX').value=String(S.ageX||0);$('rectAll').checked=!!S.rect;$('base').value=S.base;$('busRow').hidden=!BUS;$('busChk').checked=busOn();
+  $('busChk').onchange=()=>{S.bus=$('busChk').checked;save();showInfo('');render();};
   $('cand').innerHTML='<option value="">ここから選ぶと移動します（内科15・整形外科10地点）</option><option value="all">★ 全部の候補を地図に表示</option>'+CANDS.map((g,i)=>`<optgroup label="${esc(g[0])}">${g[1].map((c,j)=>`<option value="${i}-${j}">${esc(c[0])}</option>`).join('')}</optgroup>`).join('');
   $('cand').onchange=()=>{const v=$('cand').value;if(!v)return;if(v==='all'){const r=cv.getBoundingClientRect();let a=1e9,b2=-1e9,c2=1e9,d=-1e9;for(const g of CANDS)for(const q of g[1]){a=Math.min(a,px(q[2]));b2=Math.max(b2,px(q[2]));c2=Math.min(c2,py(q[1]));d=Math.max(d,py(q[1]));}V.s=Math.min(r.width/(b2-a),r.height/(d-c2))*0.85;V.x=r.width/2-(a+b2)/2*V.s;V.y=r.height/2-(c2+d)/2*V.s;draw();$('cand').value='';return;}const [i,j]=v.split('-').map(Number),c=CANDS[i][1][j];S.focus=CANDS[i][2]||'内科';S.spec=CANDS[i][3]||'';$('focus').value=S.focus;specUi();S.ov={};S.lock=false;SEL=null;S.lat=c[1];S.lng=c[2];S.autoTitle=true;showInfo('');save();render();fit();};
   $('base').onchange=()=>{S.base=$('base').value;BASEFAIL=false;save();render();};
@@ -727,7 +745,8 @@ $('copyTxt').onclick=async()=>{if(!last)return;try{await navigator.clipboard.wri
 /* ---- 起動 ---- */
 (async()=>{
   try{const [a,b,c]=window.__DATA?[window.__DATA.towns,window.__DATA.wards,window.__DATA.fac]:await Promise.all(['data/towns.json','data/wards.json','data/facilities.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json();})));
-    TOWNS=a;WARDS=b;FAC=c;prep();applyEdits();ready=true;buildControls();edInit();
+    try{BUS=window.__DATA?window.__DATA.bus||null:await fetch('data/bus.json').then(r=>r.ok?r.json():null);}catch(e){BUS=null;}
+    TOWNS=a;WARDS=b;FAC=c;prep();prepBus();applyEdits();ready=true;buildControls();edInit();
     if(S.lat==null){const t=TOWNS.find(x=>x.w==='西区'&&x.n==='野方二丁目');S.lng=toLng(t.cx);S.lat=toLat(t.cy);S.autoTitle=true;}
     resize();render();fit();
   }catch(e){say('地図データを読み込めませんでした（'+e.message+'）。ページを開き直してください。',true);}
