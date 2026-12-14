@@ -103,7 +103,7 @@ button,select,input{font:inherit;color:inherit}
     <div id="info" hidden></div>
     <div class="zoom"><button id="zin" type="button" aria-label="拡大">＋</button><button id="zout" type="button" aria-label="縮小">－</button><button id="zfit" type="button" aria-label="診療圏に合わせる">◎</button></div>
     <div id="aiOut" hidden></div>
-    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span><i style="background:#ffd400;border-radius:2px"></i>専門で絞ったとき、それ以外の同じ科（円の外も同じ色）</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科があるもの）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span>★空白地の候補（選んだ科・専門の分）</span><span><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり（診療科で消化器を選んだとき）</span><span><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span>色の濃さ＝人口密度</span><span id="attr"></span></div>
+    <div class="legend"><span><i style="background:var(--hit);border-radius:2px"></i>選んだ科の診療所（番号）</span><span id="lgY" hidden><i style="background:#ffd400;border-radius:2px"></i>同じ科で、選んだ専門以外</span><span><i style="background:var(--hosp);border-radius:2px"></i>病院（その科があるもの）</span><span><i style="background:var(--sub)"></i>その他の診療所</span><span id="lgE" hidden><i style="background:#7b2fbe;transform:rotate(45deg)"></i>内視鏡あり</span><span id="lgX" hidden><i style="background:#fff;border:1.5px solid #888;border-radius:50%"></i>高齢院長で競合から除外</span><span id="attr"></span></div>
   </div>
   <aside class="panel">
     <h2>条件</h2>
@@ -557,7 +557,7 @@ function pickTown(wx,wy){const hit=townAt(wx,wy);
   render();const row=$('ovList').querySelector('[data-k="'+SEL+'"]');if(row){const bx=$('ovList');bx.scrollTop=row.offsetTop-bx.offsetTop-60;const i=row.querySelector('input');try{i.focus({preventScroll:true});i.select();}catch(e){}}}
 function ovRows(c){const rows=c.cand.filter(o=>o.t.m).slice().sort((a,b)=>b.t.pop*Math.max(b.w,b.aw)-a.t.pop*Math.max(a.w,a.aw));
   $('ovList').innerHTML=rows.map(o=>`<div class="r${o.man?' man':''}${o.t.k===SEL?' sel':''}" data-k="${esc(o.t.k)}"><span>${esc(o.t.n||o.t.w)}<small>人口 ${n0(o.t.pop)}人　自動 ${Math.round(o.aw*100)}%</small></span><input type="number" min="0" max="100" step="5" inputmode="numeric" aria-label="${esc(o.t.n||o.t.w)}の按分率" placeholder="${Math.round(o.aw*100)}" value="${o.man?S.ov[o.t.k]:''}"><span>%</span><button type="button" title="自動に戻す" aria-label="自動に戻す"${o.man?'':' disabled'}>×</button></div>`).join('');}
-function lockUi(){$('ovBox').hidden=!S.lock;$('lockBtn').textContent=S.lock?'候補地を選び直す（確定を解除）':'この候補地で確定して按分率を入力';$('lockBtn').classList.toggle('main',!S.lock);cv.style.cursor=S.mode==='info'||S.lock?'pointer':'crosshair';$('mPlace').textContent=S.lock?'按分率を入れる':'候補地を置く';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));}
+function lockUi(){$('lgY').hidden=!S.spec;$('lgE').hidden=!endoOn();$('lgX').hidden=!S.ageX;$('ovBox').hidden=!S.lock;$('lockBtn').textContent=S.lock?'候補地を選び直す（確定を解除）':'この候補地で確定して按分率を入力';$('lockBtn').classList.toggle('main',!S.lock);cv.style.cursor=S.mode==='info'||S.lock?'pointer':'crosshair';$('mPlace').textContent=S.lock?'按分率を入れる':'候補地を置く';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));}
 function render(keep){
   const c=last=calc();draw();if(!c)return;
   if(!S.title||S.autoTitle){S.title=place(c)+'（'+S.focus+'）';S.autoTitle=true;$('title').value=S.title;}
