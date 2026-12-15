@@ -253,7 +253,7 @@ body.nok .ph{width:auto;height:auto;overflow:visible}body.nok .ph>.page{transfor
 <h3>耳鼻科の「実績に合わせた見込み」（試験中）</h3>
 <ul>
 <li>診療科目で耳鼻いんこう科を選んだときだけ出ます。半径の円は使わず、町ごとの耳鼻科の需要を、周りの耳鼻科どうしで分け合う形で計算します。</li>
-<li><b>分け方</b>　近い診療所ほど多く取ります。「通う距離」がふつうのとき、距離1kmごとに重みが約0.37倍です（近めは0.7kmごと、遠めは1.5kmごと）。診療所ごとに「人気の強さ」を持たせ、各診療所の見込みが1日の外来患者数（医療情報ネットの届出値）に合うように、人気の強さを逆算しています。</li>
+<li><b>分け方</b>　近い診療所ほど多く取ります。標準の「通う距離：近め」では、距離0.7kmごとに重みが約0.37倍です（かなり近めは0.5kmごと、ふつうは1kmごと、遠めは1.5kmごと）。診療所ごとに「人気の強さ」を持たせ、各診療所の見込みが1日の外来患者数（医療情報ネットの届出値）に合うように、人気の強さを逆算しています。</li>
 <li><b>患者数が不明の診療所</b>　1日40人と仮定しています。「情報を見る」で耳鼻科の印をタップして患者数を手入力すると、周りの取り込み率を計算し直します（入力はこの端末に保存されます）。</li>
 <li><b>候補地の見込み</b>　候補地に、周りの耳鼻科と同じくらいの人気の強さ（近い診療所ほど重く見た平均）の診療所を1件足したときの人数です。「低め〜高め」は、全域の人気のばらつき（下から4分の1・上から4分の1）を当てはめた幅です。</li>
 <li><b>都会向きを少なめにする補正</b>　天神と反対側（郊外側）の町から多く、天神側の町から少なく取るようにします。強さは実績からは決められなかったので、なし・弱・中・強から選びます。</li>
@@ -625,9 +625,9 @@ $('copyTxt').onclick=async()=>{if(!last)return;try{await navigator.clipboard.wri
 <script>
 /* ==== 耳鼻科：実績に合わせた見込み（試験） ==== */
 (function(){
-const ENT='耳鼻いんこう科',PKEY='shinryoken-ent-v1',UNK=40,STEP=200,GAM=[0,0.4,0.8,1.2],GN=['なし','弱','中','強'],LAMS=[0.7,1.0,1.5],LN=['近め','ふつう','遠め'],MU=[0,0.5,1.0],BN=['なし','弱','強'],CAP=1.5;
-let st={dir:0,lam:1,blk:1,pv:{},shade:true,flow:true};
-try{const j=JSON.parse(localStorage.getItem(PKEY));if(j&&typeof j==='object')st=Object.assign(st,j);if(!st.pv||typeof st.pv!=='object')st.pv={};}catch(e){}
+const ENT='耳鼻いんこう科',PKEY='shinryoken-ent-v1',UNK=40,STEP=200,GAM=[0,0.4,0.8,1.2],GN=['なし','弱','中','強'],LAMS=[0.7,1.0,1.5,0.5],LN=['近め','ふつう','遠め','かなり近め'],LO=[3,0,1,2],MU=[0,0.5,1.0],BN=['なし','弱','強'],CAP=1.5;
+let st={dir:0,lam:0,blk:1,pv:{},shade:true,flow:true,v:2};
+try{const j=JSON.parse(localStorage.getItem(PKEY));if(j&&typeof j==='object')st=Object.assign(st,j);if(!st.pv||typeof st.pv!=='object')st.pv={};if(j&&j.v!==2){st.lam=0;st.v=2;}}catch(e){}
 const keep=()=>{try{localStorage.setItem(PKEY,JSON.stringify(st));}catch(e){}};
 const on=()=>S.focus===ENT;
 const isEnt=f=>!f.h&&!f.nc&&(/耳鼻|頭頸部/.test(f.ds[0]||'')||/耳鼻|みみ/.test(f.n));
@@ -701,7 +701,7 @@ function fillBox(){
   box.innerHTML=`<h3>実績に合わせた見込み（耳鼻科・試験中）</h3><div><span class="v">${n1(mid.tot)}</span> 人／日　<small>人気が低め〜高めで ${n0(lo.tot)}〜${n0(hi.tot)}人</small></div>
 <div><small>今の方式（半径${n0(c.Rm)}m÷競合）では ${n1(c.fd.est)}人。こちらは周りの耳鼻科${M.n}件の実績に合わせて、町ごとの取り込み率を決めています。</small></div>
 <div style="margin-top:6px"><b>この候補地はどこから来るか</b>（${ringTxt(mid)}）</div>${rows(mid,10)}
-<div style="margin-top:8px"><label>通う距離 <select id="entLam">${LN.map((x,i)=>`<option value="${i}"${i===st.lam?' selected':''}>${x}</option>`).join('')}</select></label>　<label>手前の耳鼻科を越えにくくする <select id="entBlk">${BN.map((x,i)=>`<option value="${i}"${i===st.blk?' selected':''}>${x}</option>`).join('')}</select></label></div>
+<div style="margin-top:8px"><label>通う距離 <select id="entLam">${LO.map(i=>`<option value="${i}"${i===st.lam?' selected':''}>${LN[i]}</option>`).join('')}</select></label>　<label>手前の耳鼻科を越えにくくする <select id="entBlk">${BN.map((x,i)=>`<option value="${i}"${i===st.blk?' selected':''}>${x}</option>`).join('')}</select></label></div>
 <div style="margin-top:4px"><label>都会向きを少なめにする補正 <select id="entDir">${GN.map((x,i)=>`<option value="${i}"${i===st.dir?' selected':''}>${x}</option>`).join('')}</select></label>　<label><input type="checkbox" id="entShade"${st.shade?' checked':''}> 地図に色で出す</label>　<label><input type="checkbox" id="entFlow"${st.flow?' checked':''}> 流れの矢印</label></div>
 <div><small>患者数が不明の${nu}件は${UNK}人と仮定${nm?'、手入力'+nm+'件':''}。「情報を見る」で耳鼻科の印をタップすると、その診療所の取り込み率が出て、患者数を手入力できます。</small></div>`;
   const re=(id,k,nm,L)=>{$(id).onchange=()=>{st[k]=+$(id).value;keep();say('計算し直しています。');setTimeout(()=>{ensure();refresh();say(nm+'を「'+L[st[k]]+'」にして計算し直しました。');},20);};};
