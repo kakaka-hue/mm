@@ -253,10 +253,11 @@ body.nok .ph{width:auto;height:auto;overflow:visible}body.nok .ph>.page{transfor
 <h3>耳鼻科の「実績に合わせた見込み」（試験中）</h3>
 <ul>
 <li>診療科目で耳鼻いんこう科を選んだときだけ出ます。半径の円は使わず、町ごとの耳鼻科の需要を、周りの耳鼻科どうしで分け合う形で計算します。</li>
-<li><b>分け方</b>　近い診療所ほど多く取ります（距離1.5kmごとに重みが約0.37倍）。診療所ごとに「人気の強さ」を持たせ、各診療所の見込みが1日の外来患者数（医療情報ネットの届出値）に合うように、人気の強さを逆算しています。</li>
+<li><b>分け方</b>　近い診療所ほど多く取ります。「通う距離」がふつうのとき、距離1kmごとに重みが約0.37倍です（近めは0.7kmごと、遠めは1.5kmごと）。診療所ごとに「人気の強さ」を持たせ、各診療所の見込みが1日の外来患者数（医療情報ネットの届出値）に合うように、人気の強さを逆算しています。</li>
 <li><b>患者数が不明の診療所</b>　1日40人と仮定しています。「情報を見る」で耳鼻科の印をタップして患者数を手入力すると、周りの取り込み率を計算し直します（入力はこの端末に保存されます）。</li>
 <li><b>候補地の見込み</b>　候補地に、周りの耳鼻科と同じくらいの人気の強さ（近い診療所ほど重く見た平均）の診療所を1件足したときの人数です。「低め〜高め」は、全域の人気のばらつき（下から4分の1・上から4分の1）を当てはめた幅です。</li>
 <li><b>都会向きを少なめにする補正</b>　天神と反対側（郊外側）の町から多く、天神側の町から少なく取るようにします。強さは実績からは決められなかったので、なし・弱・中・強から選びます。</li>
+<li><b>手前の耳鼻科を越えにくくする</b>　町から見て、ほぼ同じ向き（約30度以内）の手前に別の耳鼻科があると、その奥の耳鼻科には行きにくくします。手前の診療所の患者数が多いほど強く効き、少ない診療所は越えられやすくなります（1日60人を1件分、0.3〜2件分の範囲）。強さは、なし・弱・強から選びます。</li>
 <li><b>流れの矢印</b>　その辺りの人が、平均してどちら向きの耳鼻科に行くかを示します。太いほど人数が多く、長いほど向きがそろっています。見やすいよう間引いています。</li>
 <li>対象は、標ぼうの先頭が耳鼻科か、名前に耳鼻・みみが入る診療所です。病院は入れていません。全域の需要の合計は、実績の合計に合わせています。</li>
 </ul>
@@ -624,8 +625,8 @@ $('copyTxt').onclick=async()=>{if(!last)return;try{await navigator.clipboard.wri
 <script>
 /* ==== 耳鼻科：実績に合わせた見込み（試験） ==== */
 (function(){
-const ENT='耳鼻いんこう科',PKEY='shinryoken-ent-v1',LAM=1.5,UNK=40,STEP=200,GAM=[0,0.4,0.8,1.2],GN=['なし','弱','中','強'];
-let st={dir:0,pv:{},shade:true,flow:true};
+const ENT='耳鼻いんこう科',PKEY='shinryoken-ent-v1',UNK=40,STEP=200,GAM=[0,0.4,0.8,1.2],GN=['なし','弱','中','強'],LAMS=[0.7,1.0,1.5],LN=['近め','ふつう','遠め'],MU=[0,0.5,1.0],BN=['なし','弱','強'],CAP=1.5;
+let st={dir:0,lam:1,blk:1,pv:{},shade:true,flow:true};
 try{const j=JSON.parse(localStorage.getItem(PKEY));if(j&&typeof j==='object')st=Object.assign(st,j);if(!st.pv||typeof st.pv!=='object')st.pv={};}catch(e){}
 const keep=()=>{try{localStorage.setItem(PKEY,JSON.stringify(st));}catch(e){}};
 const on=()=>S.focus===ENT;
@@ -633,7 +634,7 @@ const isEnt=f=>!f.h&&!f.nc&&(/耳鼻|頭頸部/.test(f.ds[0]||'')||/耳鼻|み�
 const fkey=f=>f.n+'|'+f.a;
 const pvOf=f=>{const m=st.pv[fkey(f)];if(m!=null)return{v:m,src:'手入力'};const v=parseFloat(f.pv);return v>0?{v,src:'届出'}:{v:UNK,src:'仮定'};};
 function pip(x,y,poly){let ins=false;for(const r of poly){for(let i=0,n=r.length,j=n-1;i<n;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ins=!ins;}}return ins;}
-let M=null;
+let M=null;const cfg=()=>st.dir+'|'+st.lam+'|'+st.blk;
 function build(){
   const fx=fxOf(LAT0),fy=fyOf(LAT0),sx=STEP*fx,sy=STEP*fy,Rt=K.rates[S.rate],share=K.dept.find(d=>d[0]===ENT)[1]/K.deptTotal;
   const px_=[],py_=[],nd_=[],ti_=[];
@@ -646,9 +647,14 @@ function build(){
   M={rate:S.rate,np,n,E,PX:px_,PY:py_,ND:Float32Array.from(nd_),TI:ti_,D,C,far,tx,ty,fx,fy,W:new Float32Array(np*n),A:new Float32Array(n).fill(1),den:new Float32Array(np),pred:new Float32Array(n),dir:-1,tot:nd_.reduce((a,b)=>a+b,0)};
 }
 function solve(){
-  const {np,n,E,D,C,W,A,den,pred,ND}=M,g=GAM[st.dir]||0;
-  if(M.dir!==st.dir){for(let i=0;i<np*n;i++)W[i]=Math.exp(-D[i]/LAM+g*C[i]);M.dir=st.dir;}
+  const {np,n,E,D,C,W,A,den,pred,ND}=M,g=GAM[st.dir]||0,lam=LAMS[st.lam]||1,mu=MU[st.blk]||0;
   const obs=E.map(f=>pvOf(f).v),so=obs.reduce((a,b)=>a+b,0),k=so/M.tot;M.k=k;M.obs=obs;
+  const sz=M.sz=obs.map(v=>Math.min(2,Math.max(0.3,v/60))),sig=cfg()+'|'+(mu?sz.join(','):'');
+  if(M.sig!==sig){const ux=new Float32Array(n),uy=new Float32Array(n);
+    for(let p=0;p<np;p++){const o=p*n;if(mu)for(let j=0;j<n;j++){const d=Math.max(D[o+j],0.05);ux[j]=(E[j].X-M.PX[p])/M.fx/1000/d;uy[j]=(E[j].Y-M.PY[p])/M.fy/1000/d;}
+      for(let j=0;j<n;j++){let b=0;const dj=D[o+j];if(mu){if(dj>9)b=CAP;else for(let q=0;q<n;q++){if(q===j||D[o+q]>=dj-0.2)continue;const c=ux[j]*ux[q]+uy[j]*uy[q];if(c>0.85){b+=sz[q]*Math.min(1,(c-0.85)/0.15);if(b>=CAP){b=CAP;break;}}}}
+        W[o+j]=Math.exp(-dj/lam+g*C[o+j]-mu*b);}}
+    M.sig=sig;M.cfg=cfg();}
   for(let it=0;it<400;it++){
     pred.fill(0);
     for(let p=0;p<np;p++){let s=0;const o=p*n;for(let j=0;j<n;j++)s+=A[j]*W[o+j];den[p]=s;const q=ND[p]*k/s;for(let j=0;j<n;j++)pred[j]+=q*A[j]*W[o+j];}
@@ -663,15 +669,20 @@ function solve(){
     let q=F.get(TI[p]);if(!q)F.set(TI[p],q=[0,0,0]);q[0]+=vx*ND[p];q[1]+=vy*ND[p];q[2]+=ND[p];}
   M.flow=[...F].map(([ti,q])=>({t:TOWNS[ti],x:q[0],y:q[1],w:q[2]}));
 }
-function ensure(){if(!M||M.rate!==S.rate){build();solve();}else if(M.dir!==st.dir)solve();return M;}
+function ensure(){if(!M||M.rate!==S.rate){build();solve();}else if(M.cfg!==cfg())solve();return M;}
 /* 町ごとの取り込み：wOf(p)＝その点での重み（魅力度×距離）、incl＝分母に自分が入っているか */
 function towns(wOf,incl){const {np,ND,TI,den,k}=M,num=new Map(),dn=new Map();let tot=0;const ring=[0,0,0];
   for(let p=0;p<np;p++){const r=wOf(p),w=r[0];const v=ND[p]*k*w/(den[p]+(incl?0:w));tot+=v;num.set(TI[p],(num.get(TI[p])||0)+v);dn.set(TI[p],(dn.get(TI[p])||0)+ND[p]*k);if(r[1]<=1)ring[0]+=v;if(r[1]<=2)ring[1]+=v;if(r[1]<=3)ring[2]+=v;}
   const list=[...num].map(([ti,v])=>({t:TOWNS[ti],v,sh:v/dn.get(ti)})).filter(o=>o.v>0.02).sort((a,b)=>b.v-a.v);
   return{tot,list,ring:ring.map(x=>x/tot),by:new Map(list.map(o=>[o.t.k,o.sh]))};}
 function ofClinic(f){ensure();const j=M.E.indexOf(f);if(j<0)return null;const ck='c'+j;if(M.cache.has(ck))return M.cache.get(ck);const {n,W,A,D}=M;const r=towns(p=>[A[j]*W[p*n+j],D[p*n+j]],true);r.A=A[j];M.cache.set(ck,r);return r;}
-function ofCand(X,Y,a){ensure();const {fx,fy,PX,PY,tx,ty,far}=M,g=GAM[st.dir]||0;
-  return towns(p=>{const dx=(X-PX[p])/fx/1000,dy=(Y-PY[p])/fy/1000,d=Math.hypot(dx,dy);return[a*Math.exp(-d/LAM+g*(dx*tx[p]+dy*ty[p])/Math.max(d,0.05)*far[p]),d];},false);}
+function candBase(X,Y){ensure();const ck='b'+X+','+Y;if(M.cache.has(ck))return M.cache.get(ck);
+  const {np,n,E,D,fx,fy,PX,PY,tx,ty,far,sz}=M,g=GAM[st.dir]||0,lam=LAMS[st.lam]||1,mu=MU[st.blk]||0,w=new Float32Array(np),dd=new Float32Array(np);
+  for(let p=0;p<np;p++){const dx=(X-PX[p])/fx/1000,dy=(Y-PY[p])/fy/1000,d=Math.hypot(dx,dy),dm=Math.max(d,0.05),u=dx/dm,v=dy/dm;let b=0;
+    if(mu){if(d>9)b=CAP;else{const o=p*n;for(let q=0;q<n;q++){const dq=D[o+q];if(dq>=d-0.2)continue;const m=Math.max(dq,0.05),c=u*(E[q].X-PX[p])/fx/1000/m+v*(E[q].Y-PY[p])/fy/1000/m;if(c>0.85){b+=sz[q]*Math.min(1,(c-0.85)/0.15);if(b>=CAP){b=CAP;break;}}}}}
+    w[p]=Math.exp(-d/lam+g*(dx*tx[p]+dy*ty[p])/dm*far[p]-mu*b);dd[p]=d;}
+  const r={w,dd};M.cache.set(ck,r);return r;}
+function ofCand(X,Y,a){const b=candBase(X,Y);return towns(p=>[a*b.w[p],b.dd[p]],false);}
 window.__ENT={ensure,ofClinic,ofCand,isEnt,pvOf,get M(){return M;},st};
 
 /* ---- 画面 ---- */
@@ -690,9 +701,11 @@ function fillBox(){
   box.innerHTML=`<h3>実績に合わせた見込み（耳鼻科・試験中）</h3><div><span class="v">${n1(mid.tot)}</span> 人／日　<small>人気が低め〜高めで ${n0(lo.tot)}〜${n0(hi.tot)}人</small></div>
 <div><small>今の方式（半径${n0(c.Rm)}m÷競合）では ${n1(c.fd.est)}人。こちらは周りの耳鼻科${M.n}件の実績に合わせて、町ごとの取り込み率を決めています。</small></div>
 <div style="margin-top:6px"><b>この候補地はどこから来るか</b>（${ringTxt(mid)}）</div>${rows(mid,10)}
-<div style="margin-top:8px"><label>都会向きを少なめにする補正 <select id="entDir">${GN.map((x,i)=>`<option value="${i}"${i===st.dir?' selected':''}>${x}</option>`).join('')}</select></label>　<label><input type="checkbox" id="entShade"${st.shade?' checked':''}> 地図に色で出す</label>　<label><input type="checkbox" id="entFlow"${st.flow?' checked':''}> 流れの矢印</label></div>
+<div style="margin-top:8px"><label>通う距離 <select id="entLam">${LN.map((x,i)=>`<option value="${i}"${i===st.lam?' selected':''}>${x}</option>`).join('')}</select></label>　<label>手前の耳鼻科を越えにくくする <select id="entBlk">${BN.map((x,i)=>`<option value="${i}"${i===st.blk?' selected':''}>${x}</option>`).join('')}</select></label></div>
+<div style="margin-top:4px"><label>都会向きを少なめにする補正 <select id="entDir">${GN.map((x,i)=>`<option value="${i}"${i===st.dir?' selected':''}>${x}</option>`).join('')}</select></label>　<label><input type="checkbox" id="entShade"${st.shade?' checked':''}> 地図に色で出す</label>　<label><input type="checkbox" id="entFlow"${st.flow?' checked':''}> 流れの矢印</label></div>
 <div><small>患者数が不明の${nu}件は${UNK}人と仮定${nm?'、手入力'+nm+'件':''}。「情報を見る」で耳鼻科の印をタップすると、その診療所の取り込み率が出て、患者数を手入力できます。</small></div>`;
-  $('entDir').onchange=()=>{st.dir=+$('entDir').value;keep();say('計算し直しています。');setTimeout(()=>{ensure();refresh();say('向きの補正を「'+GN[st.dir]+'」にして計算し直しました。');},20);};
+  const re=(id,k,nm,L)=>{$(id).onchange=()=>{st[k]=+$(id).value;keep();say('計算し直しています。');setTimeout(()=>{ensure();refresh();say(nm+'を「'+L[st[k]]+'」にして計算し直しました。');},20);};};
+  re('entDir','dir','向きの補正',GN);re('entLam','lam','通う距離',LN);re('entBlk','blk','手前の耳鼻科を越えにくくする設定',BN);
   $('entFlow').onchange=()=>{st.flow=$('entFlow').checked;keep();draw();};
   $('entShade').onchange=()=>{st.shade=$('entShade').checked;keep();draw();};
 }
