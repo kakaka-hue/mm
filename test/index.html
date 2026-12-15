@@ -675,10 +675,11 @@ function ofCand(X,Y,a){ensure();const {fx,fy,PX,PY,tx,ty,far}=M,g=GAM[st.dir]||0
 window.__ENT={ensure,ofClinic,ofCand,isEnt,pvOf,get M(){return M;},st};
 
 /* ---- 画面 ---- */
-const css=document.createElement('style');css.textContent='#entBox{border:2px solid var(--accent);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--paper);font-size:13px;line-height:1.55}#entBox h3{margin:0 0 4px;font-size:14px}#entBox .v{font-size:26px;font-weight:700}#entBox table,.entT{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#entBox td,.entT td{padding:1px 6px 1px 0}#entBox td.n,.entT td.n{text-align:right;white-space:nowrap}#entBox select{font:inherit;padding:4px}#entBox small{color:var(--sub)}#info input.entpv{width:5.5em;font:inherit;padding:3px}#info button.entbtn{font:inherit;padding:3px 8px;margin-left:4px}#entBox[hidden]{display:none}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='#entBox{border:2px solid var(--accent);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--paper);font-size:13px;line-height:1.55}#entBox h3{margin:0 0 4px;font-size:14px}#entBox .v{font-size:26px;font-weight:700}#entBox table,.entT{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#entBox td,.entT td{padding:1px 6px 1px 0}#entBox td.n,.entT td.n{text-align:right;white-space:nowrap}#entBox select{font:inherit;padding:4px}#entBox small{color:var(--sub)}#info input.entpv{width:5.5em;font:inherit;padding:3px}#info button.entbtn{font:inherit;padding:3px 8px;margin-left:4px}#entBox[hidden]{display:none}#entCap{padding:5px 9px;border-bottom:1px solid var(--line);background:#eef2ff;color:#1e2a5a;font-size:12px;line-height:1.4}#entCap[hidden]{display:none}.mapbox.hascap #info,.mapbox.hascap .zoom{top:150px}@media (max-width:900px){.mapbox.hascap .zoom{top:176px}.mapbox .legend{position:static;max-width:none;border:0;border-top:1px solid var(--line);border-radius:0}.mapbox #info,.mapbox.hascap #info{position:static;max-width:none;border:0;border-top:2px solid var(--ink);border-radius:0;box-shadow:none;max-height:46vh;overflow:auto}.mapbox #info .x{position:sticky;float:right;top:0}}';document.head.appendChild(css);
 const box=document.createElement('div');box.id='entBox';box.hidden=true;
 const tile=$('tDept').closest('.tile');tile.parentNode.insertAdjacentElement('afterend',box);
-let CAND=null;
+let CAND=null;const cap=document.createElement('div');cap.id='entCap';cap.hidden=true;cv.parentNode.insertBefore(cap,cv);let capT='';
+function setCap(t){if(t===capT)return;capT=t;cap.hidden=!t;cap.parentNode.classList.toggle('hascap',!!t);cap.textContent=t;}
 const rows=(r,n)=>'<table class="entT">'+r.list.slice(0,n).map(o=>`<tr><td>${esc(o.t.n||o.t.w)}</td><td class="n">${Math.round(o.sh*100)}%</td><td class="n">${n1(o.v)}人</td></tr>`).join('')+'</table>';
 const ringTxt=r=>`1km以内から${Math.round(r.ring[0]*100)}%、2km以内${Math.round(r.ring[1]*100)}%、3km以内${Math.round(r.ring[2]*100)}%`;
 function fillBox(){
@@ -702,7 +703,8 @@ const _fac=facHtml;facHtml=function(f){let h=_fac(f);if(!on()||!isEnt(f))return 
 $('info').addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.ent;if(!a||!HL||!HL.f)return;const f=HL.f;
   if(a==='clr')delete st.pv[fkey(f)];else{const v=parseFloat($('info').querySelector('.entpv').value);if(!(v>0&&v<1000)){say('1〜999の数字を入れてください。',true);return;}st.pv[fkey(f)]=v;}
   keep();say('計算し直しています。');setTimeout(()=>{solve();refresh();say(f.n+' の患者数を'+(a==='clr'?'元に戻して':pvOf(f).v+'人にして')+'、周りの取り込み率を計算し直しました。');},20);});
-const _paint=paint;paint=function(g,W,H,dp,V,P,sheet){_paint(g,W,H,dp,V,P,sheet);if(sheet||!on()||!M)return;
+const _paint=paint;paint=function(g,W,H,dp,V,P,sheet){_paint(g,W,H,dp,V,P,sheet);if(sheet)return;if(!on()||!M){setCap('');return;}
+  {const f0=HL&&HL.f&&isEnt(HL.f)?HL.f:null;setCap((st.shade?'町の色と％＝その町の耳鼻科の患者のうち、'+(f0?'「'+f0.n+'」（青）':'置いた候補地（オレンジ）')+'に来る割合。':'')+(st.flow?'紫の矢印＝その辺りの人が向かう耳鼻科の向き。':''));}
   if(st.flow&&M.flow){const CS=58,cells=new Map();
     for(const o of M.flow){const X=o.t.cx*V.s+V.x,Y=o.t.cy*V.s+V.y;if(X<-CS||Y<-CS||X>W+CS||Y>H+CS)continue;const ck=Math.floor(X/CS)+','+Math.floor(Y/CS);let q=cells.get(ck);if(!q)cells.set(ck,q=[0,0,0,0,0]);q[0]+=o.x;q[1]+=o.y;q[2]+=o.w;q[3]+=X*o.w;q[4]+=Y*o.w;}
     let mw=0;for(const q of cells.values())mw=Math.max(mw,q[2]);
